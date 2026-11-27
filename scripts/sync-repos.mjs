@@ -1,0 +1,469 @@
+#!/usr/bin/env node
+/**
+ * Pulls every repo for a GitHub user and turns each README (+ optional /docs tree)
+ * into Starlight pages under src/content/docs/repos/<slug>/.
+ * Also writes src/data/repos.json, groups.json and meta.json.
+ *
+ * Usage:  node scripts/sync-repos.mjs [--full]
+ * Env:    GITHUB_TOKEN (optional), GITHUB_USER (optional), FULL_SYNC=1
+ * Config: repos.config.json
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { slugify, resolveGroup, buildGroups, groupPageSource } from './groups.mjs';
+import {
+  cleanReadme,
+  rewriteLinks,
+  firstParagraph,
+  truncate,
+  fallbackPage,
+  collectLanguages,
+  docPageSlug,
+  frontmatter,
+  searchHead,
+  searchText,
+  factsBlock,
+  releasePageSource,
+} from './lib.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT_DOCS = path.join(ROOT, 'src/content/docs/repos');
+const OUT_GROUPS = path.join(ROOT, 'src/content/docs/groups');
+const TMP_ROOT = path.join(ROOT, '.sync-tmp');
+const TMP_DOCS = path.join(TMP_ROOT, 'repos');
+const TMP_GROUPS = path.join(TMP_ROOT, 'groups');
+const OUT_DATA = path.join(ROOT, 'src/data/repos.json');
+const OUT_GROUP_DATA = path.join(ROOT, 'src/data/groups.json');
+const OUT_META = path.join(ROOT, 'src/data/meta.json');
+const CACHE_FILE = path.join(ROOT, '.sync-cache.json');
+
+const config = JSON.parse(await fs.readFile(path.join(ROOT, 'repos.config.json'), 'utf8'));
+const USER = process.env.GITHUB_USER || config.user;
+const TOKEN = process.env.GITHUB_TOKEN || '';
+const FULL_SYNC = process.env.FULL_SYNC === '1' || process.argv.includes('--full');
+const API = 'https://api.github.com';
+
+const headers = {
+  'User-Agent': 'repo-docs-sync',
+  'X-GitHub-Api-Version': '2022-11-28',
+  ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const encodePath = (value) => String(value).split('/').map((part) => encodeURIComponent(part)).join('/');
+
+async function gh(route, accept = 'application/vnd.github+json') {
+  const url = route.startsWith('http') ? route : API + route;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      headers: { ...headers, Accept: accept },
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (res.status === 404 || res.status === 409 || res.status === 451) return null;
+    if (res.status === 403 || res.status === 429) {
+      const remaining = res.headers.get('x-ratelimit-remaining');
+      const reset = res.headers.get('x-ratelimit-reset');
+      const retryAfter = Number(res.headers.get('retry-after') || 0);
+      if ((remaining && remaining !== '0') || attempt >= 2) {
+        throw new Error(
+          `GitHub rate limit hit${reset ? ` (resets ${new Date(Number(reset) * 1000).toISOString()})` : ''}. Set GITHUB_TOKEN.`,
+        );
+      }
+      await sleep(retryAfter ? retryAfter * 1000 : 2 ** attempt * 1000);
+      continue;
+    }
+    if (res.status >= 500 && attempt < 2) {
+      await sleep(500 * (attempt + 1));
+      continue;
+    }
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+    return accept.includes('raw') ? res.text() : res.json();
+  }
+}
+
+async function rawText(url) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+    if (res.ok) return res.text();
+    if (res.status === 404) return null;
+    if (res.status >= 500 && attempt === 0) {
+      await sleep(500);
+      continue;
+    }
+    if (!res.ok) return null;
+  }
+  return null;
+}
+
+async function listRepos() {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const route = TOKEN
+      ? `/user/repos?affiliation=owner&per_page=100&page=${page}`
+      : `/users/${USER}/repos?per_page=100&page=${page}`;
+    const batch = await gh(route);
+    if (!Array.isArray(batch) || batch.length === 0) break;
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all.filter((repo) => repo.owner.login.toLowerCase() === USER.toLowerCase());
+}
+
+const rawUrl = (repo, file) =>
+  `https://raw.githubusercontent.com/${repo.full_name}/${encodeURIComponent(repo.default_branch)}/${encodePath(file)}`;
+
+async function getFile(repo, file) {
+  const text = await rawText(rawUrl(repo, file));
+  if (text !== null) return text;
+  // Raw URLs do not always work for private repositories; fall back to the API.
+  return gh(`/repos/${repo.full_name}/contents/${encodePath(file)}`, 'application/vnd.github.raw');
+}
+
+const README_NAMES = ['README.md', 'readme.md', 'README.markdown', 'README', 'README.txt'];
+
+async function getReadme(repo, files) {
+  const fromTree = files.find((file) => /^readme(\.md|\.markdown|\.txt|\.rst)?$/i.test(file));
+  if (fromTree) {
+    const text = await getFile(repo, fromTree);
+    return { path: fromTree, text };
+  }
+  for (const name of README_NAMES) {
+    const text = await getFile(repo, name);
+    if (text !== null) return { path: name, text };
+  }
+  return { path: null, text: null };
+}
+
+async function getTree(repo) {
+  const tree = await gh(`/repos/${repo.full_name}/git/trees/${encodePath(repo.default_branch)}?recursive=1`);
+  const files = (tree?.tree || []).filter((entry) => entry.type === 'blob').map((entry) => entry.path);
+  return { files, truncated: Boolean(tree?.truncated) };
+}
+
+async function getReleases(repo) {
+  const releases = (await gh(`/repos/${repo.full_name}/releases?per_page=10`)) || [];
+  if (!Array.isArray(releases)) return [];
+  return releases.map((release) => ({
+    tag: release.tag_name,
+    name: release.name || release.tag_name,
+    publishedAt: release.published_at,
+    url: release.html_url,
+    prerelease: Boolean(release.prerelease),
+    summary: String(release.body || '').slice(0, 4000),
+  }));
+}
+
+const licenseName = (repo) => {
+  const license = repo.license;
+  if (!license) return null;
+  if (license.spdx_id && license.spdx_id !== 'NOASSERTION') return license.spdx_id;
+  return license.name || null;
+};
+
+function assignSlugs(repos) {
+  const used = new Set();
+  return repos.map((repo) => {
+    const base = slugify(repo.name) || 'repo';
+    let slug = base;
+    let n = 2;
+    while (used.has(slug)) slug = `${base}-${n++}`;
+    used.add(slug);
+    return { repo, slug };
+  });
+}
+
+async function processRepo({ repo, slug }) {
+  const ov = config.overrides?.[repo.name] ?? {};
+  const group = resolveGroup(repo, config);
+  const groupSlug = slugify(group);
+  const displayTitle = ov.title || repo.name;
+  const dir = path.join(TMP_DOCS, slug);
+  await fs.mkdir(dir, { recursive: true });
+
+  const [{ files, truncated }, rawReleases] = await Promise.all([getTree(repo), getReleases(repo)]);
+  const readmeResult = await getReadme(repo, files);
+  const readmeText = readmeResult.text || '';
+  const hasReadme = Boolean(readmeText.trim());
+  const readmeEmpty = Boolean(readmeResult.path && !hasReadme);
+
+  const body = hasReadme
+    ? cleanReadme(rewriteLinks(readmeText, repo, '', new Set(files)))
+    : '';
+  const hasBody = body.replace(/\s+/g, '').length >= 20;
+  const languages = collectLanguages(files, repo.language);
+  const description = truncate(ov.description || repo.description || firstParagraph(body) || '', 220);
+  const descriptionSource = ov.description ? 'override' : repo.description ? 'repo' : firstParagraph(body) ? 'readme' : 'none';
+  const fallback = fallbackPage(repo, files, languages, hasReadme || readmeEmpty);
+  const content = hasBody ? body : fallback;
+
+  const releases = rawReleases.map(({ summary, ...release }) => release);
+  const data = {
+    name: repo.name,
+    fullName: repo.full_name,
+    title: displayTitle,
+    slug,
+    description,
+    descriptionSource,
+    language: repo.language || null,
+    languages,
+    stars: repo.stargazers_count ?? 0,
+    forks: repo.forks_count ?? 0,
+    size: repo.size ?? 0,
+    created: repo.created_at,
+    updated: repo.pushed_at,
+    url: repo.html_url,
+    homepage: repo.homepage || null,
+    defaultBranch: repo.default_branch,
+    license: licenseName(repo),
+    topics: repo.topics || [],
+    archived: Boolean(repo.archived),
+    fork: Boolean(repo.fork),
+    private: Boolean(repo.private),
+    group,
+    hasReadme,
+    readmeEmpty,
+    readmeTruncated: truncated,
+    docs: [],
+    releases,
+  };
+
+  const indexSource =
+    frontmatter({
+      title: displayTitle,
+      description: description || `Documentation for ${displayTitle}.`,
+      ...(readmeResult.path ? { editUrl: `${repo.html_url}/edit/${repo.default_branch}/${readmeResult.path}` } : {}),
+      sidebar: { label: 'Overview', order: 0 },
+      head: searchHead(displayTitle, group),
+      prev: false,
+      next: false,
+    }) +
+    `${searchText(displayTitle, group)}\n\n` +
+    `${factsBlock(data, groupSlug)}\n\n` +
+    `${content}\n`;
+  await fs.writeFile(path.join(dir, 'index.md'), indexSource);
+
+  if (rawReleases.length) {
+    await fs.writeFile(path.join(dir, 'releases.md'), releasePageSource({ ...data, releases: rawReleases }, groupSlug));
+  }
+
+  // /docs can be nested. Keep the folder structure so Starlight renders nested sidebar groups.
+  const docFiles = files
+    .filter((file) => /^docs\/.*\.mdx?$/i.test(file) && !file.split('/').includes('node_modules'))
+    .sort();
+  const usedDocs = new Set(['index', 'releases']);
+  for (const file of docFiles.slice(0, 120)) {
+    const text = await getFile(repo, file);
+    if (!text) continue;
+    let docSlug = docPageSlug(file);
+    let n = 2;
+    while (usedDocs.has(docSlug)) docSlug = `${docPageSlug(file)}-${n++}`;
+    usedDocs.add(docSlug);
+
+    const h1 = text.match(/^#\s+(.+)$/m)?.[1]?.trim();
+    const fileTitle = path.posix.basename(file).replace(/\.mdx?$/i, '').replace(/[-_]/g, ' ');
+    const title = (h1 || fileTitle).replace(/[*_`]/g, '').slice(0, 120);
+    const docDir = path.posix.dirname(file);
+    const rewritten = cleanReadme(rewriteLinks(text, repo, docDir, new Set(files)));
+    const docDescription = firstParagraph(text) || `${title} for ${displayTitle}.`;
+
+    const target = path.join(dir, `${docSlug}.md`);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.writeFile(
+      target,
+      frontmatter({
+        title,
+        description: docDescription,
+        editUrl: `${repo.html_url}/edit/${repo.default_branch}/${file}`,
+        sidebar: { label: title, order: 10 + data.docs.length },
+        head: searchHead(displayTitle, group),
+        prev: false,
+        next: false,
+      }) +
+        `${searchText(displayTitle, group)}\n\n` +
+        (rewritten.trim() || `_This page is empty._\n`),
+    );
+    data.docs.push({ title, slug: docSlug, path: file });
+  }
+
+  console.log(
+    `  ok  ${repo.name}${hasReadme ? '' : readmeEmpty ? ' (empty README, generated)' : ' (no README, generated)'}${
+      data.docs.length ? ` +${data.docs.length} docs` : ''
+    }${releases.length ? ` +${releases.length} releases` : ''}`,
+  );
+  return data;
+}
+
+async function pool(items, size, fn) {
+  const results = [];
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (i < items.length) {
+        const idx = i++;
+        results[idx] = await fn(items[idx]);
+      }
+    }),
+  );
+  return results;
+}
+
+const readJson = async (file, fallback) => {
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+};
+
+const contentHash = crypto
+  .createHash('sha256')
+  .update(
+    JSON.stringify({
+      user: USER,
+      overrides: config.overrides || {},
+      assign: config.assign || {},
+      topicToGroup: config.topicToGroup || {},
+      defaultGroup: config.defaultGroup || 'Other',
+      includeForks: config.includeForks,
+      includePrivate: config.includePrivate,
+      includeArchived: config.includeArchived,
+      exclude: config.exclude || [],
+    }),
+  )
+  .digest('hex');
+
+async function main() {
+  console.log(`Syncing repositories for ${USER}${TOKEN ? ' (authenticated)' : ' (unauthenticated, 60 req/h limit)'}`);
+  let repos = await listRepos();
+  repos = repos.filter(
+    (repo) =>
+      !config.exclude?.map((name) => name.toLowerCase()).includes(repo.name.toLowerCase()) &&
+      (config.includeForks || !repo.fork) &&
+      (config.includePrivate || !repo.private) &&
+      (config.includeArchived !== false || !repo.archived),
+  );
+  console.log(`Found ${repos.length} repositories`);
+
+  const cache = await readJson(CACHE_FILE, null);
+  const cacheUsable =
+    !FULL_SYNC && cache && cache.version === 2 && cache.user === USER && cache.configHash === contentHash;
+  if (FULL_SYNC) console.log('Full sync requested; ignoring .sync-cache.json');
+  else if (!cacheUsable) console.log('No usable sync cache; fetching every repository');
+
+  await fs.rm(TMP_ROOT, { recursive: true, force: true });
+  await fs.mkdir(TMP_DOCS, { recursive: true });
+  await fs.mkdir(TMP_GROUPS, { recursive: true });
+  await fs.mkdir(path.dirname(OUT_DATA), { recursive: true });
+
+  const entries = assignSlugs(repos);
+  let skipped = 0;
+
+  const data = await pool(entries, 4, async (entry) => {
+    const { repo, slug } = entry;
+    const cached = cacheUsable ? cache.repos?.[repo.name] : null;
+    const cachedGroup = cached ? resolveGroup(repo, config) : null;
+    const cachedDir = cached ? path.join(OUT_DOCS, cached.data?.slug || slug) : null;
+
+    if (
+      cached &&
+      cached.pushedAt === repo.pushed_at &&
+      cached.data &&
+      cachedGroup === cached.data.group &&
+      cachedDir &&
+      (await fs
+        .access(path.join(cachedDir, 'index.md'))
+        .then(() => true)
+        .catch(() => false))
+    ) {
+      await fs.cp(cachedDir, path.join(TMP_DOCS, slug), { recursive: true });
+      const ov = config.overrides?.[repo.name] ?? {};
+      const refreshed = {
+        ...cached.data,
+        name: repo.name,
+        fullName: repo.full_name,
+        title: ov.title || repo.name,
+        slug,
+        description: ov.description ? truncate(ov.description, 220) : cached.data.description || truncate(repo.description || '', 220),
+        stars: repo.stargazers_count ?? 0,
+        forks: repo.forks_count ?? 0,
+        topics: repo.topics || [],
+        archived: Boolean(repo.archived),
+        fork: Boolean(repo.fork),
+        private: Boolean(repo.private),
+        homepage: repo.homepage || null,
+        defaultBranch: repo.default_branch,
+        license: licenseName(repo),
+        updated: repo.pushed_at,
+        group: cachedGroup,
+      };
+      skipped++;
+      console.log(`  cache ${repo.name}`);
+      return refreshed;
+    }
+
+    try {
+      return await processRepo(entry);
+    } catch (error) {
+      console.warn(`  fail ${repo.name}: ${error.message}`);
+      throw error;
+    }
+  });
+
+  data.sort((a, b) => a.name.localeCompare(b.name));
+  const groups = buildGroups(data, config);
+  for (const group of groups) {
+    await fs.writeFile(path.join(TMP_GROUPS, `${group.slug}.mdx`), groupPageSource(group));
+  }
+
+  await fs.rm(OUT_DOCS, { recursive: true, force: true });
+  await fs.rm(OUT_GROUPS, { recursive: true, force: true });
+  await fs.rename(TMP_DOCS, OUT_DOCS);
+  await fs.rename(TMP_GROUPS, OUT_GROUPS);
+  await fs.rm(TMP_ROOT, { recursive: true, force: true });
+
+  const syncedAt = new Date().toISOString();
+  await fs.writeFile(OUT_DATA, `${JSON.stringify(data, null, 2)}\n`);
+  await fs.writeFile(OUT_GROUP_DATA, `${JSON.stringify(groups, null, 2)}\n`);
+  await fs.writeFile(
+    OUT_META,
+    `${JSON.stringify({ user: USER, syncedAt, repoCount: data.length, groupCount: groups.length }, null, 2)}\n`,
+  );
+  await fs.writeFile(
+    CACHE_FILE,
+    `${JSON.stringify(
+      {
+        version: 2,
+        user: USER,
+        configHash: contentHash,
+        syncedAt,
+        repos: Object.fromEntries(data.map((repo) => [repo.name, { pushedAt: repo.updated, data: repo }])),
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  const other = data.filter((repo) => repo.group === (config.defaultGroup || 'Other'));
+  if (other.length) {
+    console.log(
+      `\n${other.length} repos are in "${config.defaultGroup || 'Other'}". Assign them in repos.config.json ("assign") or add a GitHub topic:`,
+    );
+    for (const repo of other) console.log(`  - ${repo.name}${repo.language ? ` (${repo.language})` : ''}`);
+  }
+
+  console.log(`\nRepo -> group`);
+  for (const repo of data) console.log(`  ${repo.name.padEnd(28)} ${repo.group}`);
+  console.log(
+    `\nWrote ${data.length} repos in ${groups.length} groups${skipped ? ` (${skipped} from cache)` : ''}`,
+  );
+}
+
+main().catch(async (error) => {
+  console.error(`\nSync failed: ${error.message}`);
+  console.error('Previously generated docs were left untouched.');
+  await fs.rm(TMP_ROOT, { recursive: true, force: true }).catch(() => {});
+  process.exit(1);
+});
