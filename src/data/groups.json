@@ -1,0 +1,76 @@
+[
+  {
+    "name": "Web apps",
+    "slug": "web-apps",
+    "description": "sites and apps that run in the browser",
+    "order": [
+      "Scheduler",
+      "our-wishlist"
+    ],
+    "count": 7,
+    "languages": [
+      "CSS",
+      "HTML",
+      "JavaScript",
+      "TypeScript",
+      "Python",
+      "SQL"
+    ]
+  },
+  {
+    "name": "Data & ML",
+    "slug": "data-and-ml",
+    "description": "notebooks, datasets and predictive models",
+    "order": [
+      "HMLA-Prediction",
+      "RFM-Analysis-ORTD"
+    ],
+    "count": 7,
+    "languages": [
+      "Jupyter Notebook",
+      "Python",
+      "HTML",
+      "R"
+    ]
+  },
+  {
+    "name": "Language & translation",
+    "slug": "language-and-translation",
+    "description": "vocabulary, learning and translation tools",
+    "order": [
+      "Newwording"
+    ],
+    "count": 1,
+    "languages": [
+      "CSS",
+      "HTML",
+      "JavaScript",
+      "SQL",
+      "TypeScript"
+    ]
+  },
+  {
+    "name": "Hardware & firmware",
+    "slug": "hardware-and-firmware",
+    "description": "printers, boards, firmware and electronics",
+    "order": [
+      "LerdgeIX-ModLogs",
+      "Optiflex3020-BIOSReflash"
+    ],
+    "count": 2,
+    "languages": []
+  },
+  {
+    "name": "Tools & automation",
+    "slug": "tools-and-automation",
+    "description": "scripts and workflows that save time",
+    "order": [
+      "blank-app",
+      "image-convert"
+    ],
+    "count": 2,
+    "languages": [
+      "Python"
+    ]
+  }
+]
