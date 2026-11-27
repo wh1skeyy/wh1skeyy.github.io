@@ -54,6 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
 export default defineConfig({
   site: SITE,
   base: BASE,
+  // The dev toolbar is a debugging overlay, not part of the design. Off everywhere.
+  devToolbar: { enabled: false },
   // README fences often use shell-ish aliases Shiki does not ship with. Starlight's
   // Expressive Code integration reads these aliases from Astro's markdown config.
   markdown: {

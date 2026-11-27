@@ -13,6 +13,33 @@ export const slugify = (s) =>
 
 const ci = (obj = {}) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k.toLowerCase(), v]));
 
+/**
+ * Repos hidden from the site. `hidden` is the documented option; `exclude` is the
+ * older name and still works. Matching is case-insensitive, on the GitHub repo name.
+ * A hidden repo stays public on GitHub — the sync simply never generates a page for
+ * it, so it is absent from the landing page, sidebar, search and every group.
+ */
+export function hiddenNames(config = {}) {
+  const names = [...(config.hidden || []), ...(config.exclude || [])];
+  return new Set(names.map((n) => String(n).toLowerCase()));
+}
+
+export const isHidden = (repo, config = {}) => hiddenNames(config).has(String(repo.name).toLowerCase());
+
+/**
+ * The repos that should appear on the site: hidden ones are dropped, then the
+ * fork/private/archived switches are applied. Pure, so it is easy to test.
+ */
+export function visibleRepos(repos, config = {}) {
+  return (repos || []).filter(
+    (repo) =>
+      !isHidden(repo, config) &&
+      (config.includeForks || !repo.fork) &&
+      (config.includePrivate || !repo.private) &&
+      (config.includeArchived !== false || !repo.archived),
+  );
+}
+
 export function resolveGroup(repo, config) {
   const fallback = config.defaultGroup || 'Other';
   const overrides = ci(config.overrides);

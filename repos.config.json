@@ -3,7 +3,7 @@
   "includeForks": false,
   "includePrivate": false,
   "includeArchived": true,
-  "exclude": [
+  "hidden": [
     "wh1skeyy"
   ],
   "overrides": {

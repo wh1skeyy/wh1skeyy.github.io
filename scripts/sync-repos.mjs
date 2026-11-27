@@ -11,8 +11,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { slugify, resolveGroup, buildGroups, groupPageSource } from './groups.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { slugify, resolveGroup, buildGroups, groupPageSource, hiddenNames, visibleRepos } from './groups.mjs';
 import {
   cleanReadme,
   rewriteLinks,
@@ -318,38 +318,80 @@ const readJson = async (file, fallback) => {
   }
 };
 
-const contentHash = crypto
-  .createHash('sha256')
-  .update(
-    JSON.stringify({
-      user: USER,
-      overrides: config.overrides || {},
-      assign: config.assign || {},
-      topicToGroup: config.topicToGroup || {},
-      defaultGroup: config.defaultGroup || 'Other',
-      includeForks: config.includeForks,
-      includePrivate: config.includePrivate,
-      includeArchived: config.includeArchived,
-      exclude: config.exclude || [],
-    }),
-  )
-  .digest('hex');
+/**
+ * Replace `target` with `source` without a window where `target` is missing.
+ * The old directory is renamed aside first and restored if the new one cannot be
+ * moved in (Windows keeps file locks open on a running dev server, for example).
+ * Backups live in .sync-tmp so Astro's content glob never sees them.
+ */
+async function swapDir(source, target) {
+  const backup = path.join(TMP_ROOT, `${path.basename(target)}.old-${process.pid}`);
+  const hadTarget = await fs
+    .access(target)
+    .then(() => true)
+    .catch(() => false);
+  if (hadTarget) await fs.rename(target, backup);
+  try {
+    await fs.rename(source, target);
+  } catch (error) {
+    if (hadTarget) await fs.rename(backup, target).catch(() => {});
+    throw new Error(
+      `${error.message}\nCould not replace ${path.relative(ROOT, target)}. ` +
+        'Stop the dev server (npm run dev) and run the sync again.',
+    );
+  }
+  if (hadTarget) await fs.rm(backup, { recursive: true, force: true }).catch(() => {});
+}
+
+export { swapDir };
+
+const hashConfig = (extra = {}) =>
+  crypto
+    .createHash('sha256')
+    .update(
+      JSON.stringify({
+        user: USER,
+        overrides: config.overrides || {},
+        assign: config.assign || {},
+        topicToGroup: config.topicToGroup || {},
+        defaultGroup: config.defaultGroup || 'Other',
+        includeForks: config.includeForks,
+        includePrivate: config.includePrivate,
+        includeArchived: config.includeArchived,
+        ...extra,
+      }),
+    )
+    .digest('hex');
+
+const contentHash = hashConfig();
+// Older versions hashed the hidden list too. Accept those caches once so upgrading
+// does not throw away every repo and force a full refetch against the API limit.
+const legacyHidden = [...(config.exclude || []), ...(config.hidden || [])];
+const legacyHash = hashConfig({ exclude: legacyHidden });
 
 async function main() {
   console.log(`Syncing repositories for ${USER}${TOKEN ? ' (authenticated)' : ' (unauthenticated, 60 req/h limit)'}`);
-  let repos = await listRepos();
-  repos = repos.filter(
-    (repo) =>
-      !config.exclude?.map((name) => name.toLowerCase()).includes(repo.name.toLowerCase()) &&
-      (config.includeForks || !repo.fork) &&
-      (config.includePrivate || !repo.private) &&
-      (config.includeArchived !== false || !repo.archived),
-  );
+  const allRepos = await listRepos();
+  const hidden = hiddenNames(config);
+  const hiddenRepos = allRepos.filter((repo) => hidden.has(repo.name.toLowerCase()));
+  const repos = visibleRepos(allRepos, config);
   console.log(`Found ${repos.length} repositories`);
+  if (hiddenRepos.length) {
+    console.log(`Hidden by repos.config.json (${hiddenRepos.length}): ${hiddenRepos.map((r) => r.name).join(', ')}`);
+  }
+  for (const name of config.hidden || []) {
+    if (!allRepos.some((r) => r.name.toLowerCase() === String(name).toLowerCase())) {
+      console.log(`  note: "${name}" is listed in "hidden" but is not a repository of ${USER}`);
+    }
+  }
 
   const cache = await readJson(CACHE_FILE, null);
   const cacheUsable =
-    !FULL_SYNC && cache && cache.version === 2 && cache.user === USER && cache.configHash === contentHash;
+    !FULL_SYNC &&
+    cache &&
+    cache.version === 2 &&
+    cache.user === USER &&
+    (cache.configHash === contentHash || cache.configHash === legacyHash);
   if (FULL_SYNC) console.log('Full sync requested; ignoring .sync-cache.json');
   else if (!cacheUsable) console.log('No usable sync cache; fetching every repository');
 
@@ -418,10 +460,10 @@ async function main() {
     await fs.writeFile(path.join(TMP_GROUPS, `${group.slug}.mdx`), groupPageSource(group));
   }
 
-  await fs.rm(OUT_DOCS, { recursive: true, force: true });
-  await fs.rm(OUT_GROUPS, { recursive: true, force: true });
-  await fs.rename(TMP_DOCS, OUT_DOCS);
-  await fs.rename(TMP_GROUPS, OUT_GROUPS);
+  // Swap the freshly built pages in without ever leaving the site without content.
+  // Each old directory is moved aside first, so a failed move can be rolled back.
+  await swapDir(TMP_DOCS, OUT_DOCS);
+  await swapDir(TMP_GROUPS, OUT_GROUPS);
   await fs.rm(TMP_ROOT, { recursive: true, force: true });
 
   const syncedAt = new Date().toISOString();
@@ -461,9 +503,11 @@ async function main() {
   );
 }
 
-main().catch(async (error) => {
-  console.error(`\nSync failed: ${error.message}`);
-  console.error('Previously generated docs were left untouched.');
-  await fs.rm(TMP_ROOT, { recursive: true, force: true }).catch(() => {});
-  process.exit(1);
-});
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  main().catch(async (error) => {
+    console.error(`\nSync failed: ${error.message}`);
+    console.error('Previously generated docs were left untouched.');
+    await fs.rm(TMP_ROOT, { recursive: true, force: true }).catch(() => {});
+    process.exit(1);
+  });
+}

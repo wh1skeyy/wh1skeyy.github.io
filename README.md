@@ -93,6 +93,28 @@ You do not have to change topics, but these make future repos group themselves t
 `electronics`, `ocr`, `computer-vision`, `streamlit`, `react`, `nextjs` and others so
 new repos land in a sensible group without edits.
 
+## Hide a repository from the site
+
+Add the repository name to `hidden` in `repos.config.json`:
+
+```json
+"hidden": ["wh1skeyy", "scratch-notes"]
+```
+
+A hidden repo stays public on GitHub — it is only absent from this site. The sync
+filters it out before generating anything, so it has no page, no sidebar entry, no
+landing-page card, no group membership, no releases and no search results, and it is
+not counted in the repo total. Matching is case-insensitive on the GitHub repo name.
+
+Notes:
+
+- `exclude` is the older name for the same list and still works; both are merged.
+- Hiding is a display decision only. Never delete a repo for this — use `hidden`.
+- Removing a name restores the repo on the next sync.
+- Hidden repos still count against the GitHub API quota (they are listed, then skipped).
+- After editing, run `npm run sync`. Stop `npm run dev` first on Windows: the dev
+  server keeps file handles open and blocks the output directory swap.
+
 ## Pages
 
 - **Landing** (`/`): a “Recently updated” row (top 6 across all groups), then one
@@ -163,6 +185,11 @@ BASE_PATH=/repo-docs SITE_URL=https://wh1skeyy.github.io npm run build
 
 - **Rate limit:** set `GITHUB_TOKEN`; the message includes the reset time.
 - **A repo is in “Other”:** add `assign.<repo>` or a topic mapped in `topicToGroup`.
+- **A repo should not appear at all:** add it to `hidden` in `repos.config.json`, then
+  re-run `npm run sync` with the dev server stopped.
+- **`EPERM`/`EBUSY` during sync:** the dev server is holding the output directory. Stop
+  `npm run dev`, sync, then start it again. The sync now rolls back instead of leaving
+  the site without pages.
 - **Broken README output:** fix `scripts/lib.mjs` (and add a test) rather than the
   generated page. The sync handles raw HTML, badge rows, relative links, directories,
   anchors, non-`main` branches, empty repos and very long descriptions.

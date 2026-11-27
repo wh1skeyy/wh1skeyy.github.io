@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveGroup, buildGroups, slugify, sortRepos, groupPageSource } from '../scripts/groups.mjs';
+import { resolveGroup, buildGroups, slugify, sortRepos, groupPageSource, isHidden, hiddenNames, visibleRepos } from '../scripts/groups.mjs';
 
 const config = {
   defaultGroup: 'Other',
@@ -66,4 +66,36 @@ test('group page source is valid frontmatter plus a RepoGrid', () => {
   assert.match(src, /description: "bots \\"and\\" more"/);
   assert.match(src, /<RepoGrid group=\{"Trading & fintech"\} \/>/);
   assert.match(src, /head: \[\{"tag":"meta","attrs":\{"name":"group","content":"Trading & fintech"\}\}\]/);
+});
+
+test('visibleRepos drops hidden repos and honours the fork/private/archived switches', () => {
+  const repos = [
+    { name: 'keep' },
+    { name: 'Secret' },
+    { name: 'a-fork', fork: true },
+    { name: 'a-private', private: true },
+    { name: 'an-archive', archived: true },
+  ];
+  const visible = (cfg) => visibleRepos(repos, cfg).map((r) => r.name);
+
+  assert.deepEqual(visible({ hidden: ['secret'] }), ['keep', 'an-archive']);
+  assert.deepEqual(visible({ exclude: ['SECRET'] }), ['keep', 'an-archive']);
+  assert.deepEqual(visible({ hidden: ['secret'], includeForks: true, includePrivate: true }), [
+    'keep',
+    'a-fork',
+    'a-private',
+    'an-archive',
+  ]);
+  assert.deepEqual(visible({ hidden: ['secret'], includeArchived: false }), ['keep']);
+  assert.deepEqual(visibleRepos([], {}), []);
+});
+
+test('hidden repos match case-insensitively from "hidden" and legacy "exclude"', () => {
+  const cfg = { hidden: ['Secret-Repo'], exclude: ['old-thing'] };
+  assert.equal(isHidden({ name: 'secret-repo' }, cfg), true);
+  assert.equal(isHidden({ name: 'Secret-Repo' }, cfg), true);
+  assert.equal(isHidden({ name: 'old-thing' }, cfg), true);
+  assert.equal(isHidden({ name: 'public-thing' }, cfg), false);
+  assert.equal(isHidden({ name: 'public-thing' }, {}), false);
+  assert.deepEqual([...hiddenNames(cfg)].sort(), ['old-thing', 'secret-repo']);
 });
