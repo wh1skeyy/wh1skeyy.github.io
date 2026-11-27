@@ -1,0 +1,32 @@
+---
+import Pagination from '@astrojs/starlight/components/Pagination.astro';
+import meta from '../data/meta.json';
+
+const user = meta.user || 'wh1skeyy';
+const syncedAt = meta.syncedAt || null;
+const formatted = syncedAt
+  ? `${new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(syncedAt))} UTC`
+  : null;
+---
+
+<footer class="site-footer">
+  <div class="site-footer-meta">
+    <p>
+      generated from <a href={`https://github.com/${user}`}>github.com/{user}</a>
+    </p>
+    <p class="helper">
+      {formatted ? (
+        <>
+          last sync <time datetime={syncedAt}>{formatted}</time>
+        </>
+      ) : (
+        'last sync has not run yet'
+      )}
+    </p>
+  </div>
+  <Pagination />
+</footer>

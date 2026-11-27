@@ -1,0 +1,150 @@
+---
+import repos from '../data/repos.json';
+import groups from '../data/groups.json';
+import RepoCard from './RepoCard.astro';
+import { sortRepos } from '../../scripts/groups.mjs';
+
+interface Props {
+  /** Show only this group, without section headings (used on group pages). */
+  group?: string;
+}
+
+const { group } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const byRecent = (a, b) => (b.updated || '').localeCompare(a.updated || '') || a.name.localeCompare(b.name);
+
+const groupInfo = group ? groups.find((g) => g.name === group) : null;
+const pool = group ? repos.filter((r) => r.group === group) : repos;
+const groupItems = group ? sortRepos(pool, groupInfo || {}) : [];
+const recent = group ? [] : [...repos].sort(byRecent).slice(0, 6);
+const sections = group
+  ? []
+  : groups.map((g) => ({ ...g, items: sortRepos(repos.filter((r) => r.group === g.name), g) }));
+
+const languages = group
+  ? groupInfo?.languages || [...new Set(groupItems.map((r) => r.language).filter(Boolean))]
+  : [...new Set(repos.map((r) => r.language).filter(Boolean))].sort();
+
+const meta = (r) => ({
+  slug: r.slug,
+  text: `${r.name} ${r.title || ''} ${r.description || ''} ${(r.topics || []).join(' ')} ${r.group}`.toLowerCase(),
+  lang: r.language || '',
+});
+---
+
+{group && (
+  <div class="group-intro not-content">
+    <p class="group-intro-text">{groupInfo?.description || `Repositories in ${group}.`}</p>
+    <p class="helper">
+      {groupItems.length} {groupItems.length === 1 ? 'repository' : 'repositories'} · languages:{' '}
+      {languages.length ? languages.join(', ').toLowerCase() : 'not detected'}
+    </p>
+  </div>
+)}
+
+<div class="repo-tools not-content">
+  <div class="field">
+    <label for="repo-q">Filter</label>
+    <input id="repo-q" type="search" placeholder="name, topic, description" autocomplete="off" />
+  </div>
+  <div class="field field-lang">
+    <label for="repo-lang">Language</label>
+    <select id="repo-lang">
+      <option value="">all</option>
+      {languages.map((language) => <option value={language}>{language}</option>)}
+    </select>
+  </div>
+</div>
+
+<p class="repo-count not-content" id="repo-count" aria-live="polite">{pool.length} repositories</p>
+
+<div id="repo-sections" class="not-content">
+  {recent.length > 0 && (
+    <section class="repo-section repo-recent" data-section aria-label="Recently updated">
+      <header class="group-head">
+        <h2 class="group-title">Recently updated</h2>
+        <p class="group-desc">the six most recent pushes across all groups</p>
+      </header>
+      <ul class="repo-grid">
+        {recent.map((r) => (
+          <li data-slug={r.slug} data-text={meta(r).text} data-lang={meta(r).lang}>
+            <RepoCard repo={r} base={base} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {group ? (
+    <section class="repo-section" data-section aria-label={`Repositories in ${group}`}>
+      <h2 class="sr-only">Repositories in {group}</h2>
+      <ul class="repo-grid">
+        {groupItems.map((r) => (
+          <li data-slug={r.slug} data-text={meta(r).text} data-lang={meta(r).lang}>
+            <RepoCard repo={r} base={base} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : (
+    sections.map((sec) => (
+      <section class="repo-section" data-section aria-label={sec.name}>
+        <header class="group-head">
+          <h2 class="group-title">
+            <a href={`${base}/groups/${sec.slug}/`}>{sec.name}</a>
+          </h2>
+          <p class="group-desc">{sec.description}</p>
+        </header>
+        <ul class="repo-grid">
+          {sec.items.map((r) => (
+            <li data-slug={r.slug} data-text={meta(r).text} data-lang={meta(r).lang}>
+              <RepoCard repo={r} base={base} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  )}
+</div>
+<p class="repo-empty not-content" id="repo-empty" hidden>No repository matches this filter.</p>
+
+<script>
+  const q = document.getElementById('repo-q') as HTMLInputElement;
+  const lang = document.getElementById('repo-lang') as HTMLSelectElement;
+  const items = [...document.querySelectorAll<HTMLElement>('.repo-grid > li')];
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')];
+  const count = document.getElementById('repo-count')!;
+  const empty = document.getElementById('repo-empty')!;
+
+  const params = new URLSearchParams(window.location.search);
+  q.value = params.get('q') || '';
+  const wantedLang = params.get('lang') || '';
+  if ([...lang.options].some((option) => option.value === wantedLang)) lang.value = wantedLang;
+
+  function syncUrl() {
+    const next = new URLSearchParams();
+    if (q.value.trim()) next.set('q', q.value.trim());
+    if (lang.value) next.set('lang', lang.value);
+    const search = next.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
+  }
+
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    const shown = new Set<string>();
+    for (const li of items) {
+      const ok = (!term || li.dataset.text!.includes(term)) && (!lang.value || li.dataset.lang === lang.value);
+      li.hidden = !ok;
+      if (ok) shown.add(li.dataset.slug!);
+    }
+    // Hide a whole section when none of its repos match.
+    for (const section of sections) section.hidden = !section.querySelector('.repo-grid > li:not([hidden])');
+    count.textContent = `${shown.size} ${shown.size === 1 ? 'repository' : 'repositories'}`;
+    empty.hidden = shown.size !== 0;
+    syncUrl();
+  }
+
+  q.addEventListener('input', apply);
+  lang.addEventListener('change', apply);
+  apply();
+</script>

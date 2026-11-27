@@ -1,0 +1,37 @@
+---
+interface Props {
+  repo: {
+    name: string;
+    title?: string;
+    slug: string;
+    description?: string | null;
+    language?: string | null;
+    stars?: number;
+    archived?: boolean;
+    updated?: string | null;
+  };
+  base: string;
+}
+
+const { repo, base } = Astro.props;
+
+function ago(iso?: string | null) {
+  if (!iso) return '';
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+  if (days < 1) return 'updated today';
+  if (days < 31) return `updated ${days}d ago`;
+  if (days < 365) return `updated ${Math.floor(days / 30)}mo ago`;
+  return `updated ${Math.floor(days / 365)}y ago`;
+}
+---
+
+<a class="repo-card" href={`${base}/repos/${repo.slug}/`}>
+  <span class="label">{repo.language || 'repository'}</span>
+  <h3>{repo.title || repo.name}</h3>
+  <p>{repo.description || 'No description yet.'}</p>
+  <span class="repo-meta">
+    {repo.stars ? <span>{repo.stars} stars</span> : null}
+    {repo.archived ? <span>archived</span> : null}
+    {repo.updated ? <span>{ago(repo.updated)}</span> : null}
+  </span>
+</a>

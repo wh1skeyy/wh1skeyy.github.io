@@ -1,0 +1,44 @@
+---
+import repos from '../data/repos.json';
+import groups from '../data/groups.json';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const groupSlug = new Map(groups.map((group) => [group.name, group.slug]));
+const entries = repos
+  .flatMap((repo) => (repo.releases || []).map((release) => ({ ...release, repo })))
+  .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
+  .slice(0, 60);
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
+const formatDate = (iso) => (iso ? dateFormat.format(new Date(iso)) : 'undated');
+---
+
+{
+  entries.length === 0 ? (
+    <p class="repo-empty">No releases yet. When a repository publishes a GitHub release, it appears here on the next sync.</p>
+  ) : (
+    <>
+      <h2 class="sr-only">Recent releases</h2>
+      <ol class="release-list not-content">
+        {entries.map((entry) => (
+          <li class="release-item">
+            <p class="release-meta label">
+              <time datetime={entry.publishedAt}>{formatDate(entry.publishedAt)}</time>
+              <span aria-hidden="true">·</span>
+              <a href={`${base}/groups/${groupSlug.get(entry.repo.group)}/`}>{entry.repo.group}</a>
+              {entry.prerelease ? <span>· pre-release</span> : null}
+            </p>
+            <h3>
+              <a href={entry.url}>{entry.name || entry.tag}</a>
+            </h3>
+            <p class="helper">
+              <a href={`${base}/repos/${entry.repo.slug}/`}>{entry.repo.title || entry.repo.name}</a>
+              {' · '}
+              <code>{entry.tag}</code>
+            </p>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
