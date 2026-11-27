@@ -1,0 +1,170 @@
+# repo-docs
+
+A Cloudflare-docs-style portal for every repository on
+[github.com/wh1skeyy](https://github.com/wh1skeyy). Astro + Starlight, styled with
+the Monospace Editorial design system from
+[wh1skeyy/Scheduler](https://github.com/wh1skeyy/Scheduler).
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env        # optional: add GITHUB_TOKEN to lift the 60 req/h limit
+export GITHUB_TOKEN=...     # or set it in your shell
+npm run sync                # fetch repos, READMEs, docs, releases, file trees
+npm run dev                 # http://localhost:4321
+npm test                    # node --test
+npm run build               # static output in dist/
+```
+
+`npm run sync && npm run build` works from a clean clone with only `GITHUB_TOKEN`
+set. Without a token the public API allows 60 requests/hour, which is enough for a
+small account because READMEs are fetched from `raw.githubusercontent.com`.
+
+## What the sync does
+
+1. Lists the account's repositories through the GitHub API.
+2. Reads each repository's file tree, README, `docs/**/*.md(x)` files and the latest
+   10 releases. READMEs and doc files come from `raw.githubusercontent.com`, which
+   does not count against the API limit.
+3. Writes one page per repo at `src/content/docs/repos/<slug>/index.md`, optional
+   extra pages for `docs/` (nested folders become nested sidebar groups), and a
+   `releases.md` page when the repo has releases.
+4. Rewrites relative links and images to GitHub, cleans badges/comments/unsafe HTML,
+   removes the first H1, and leaves `# comments` inside fenced code blocks alone.
+5. Builds a useful page from the file tree when a repository has no README, an empty
+   README or no commits at all.
+6. Writes `src/data/repos.json`, `src/data/groups.json` and `src/data/meta.json`, then
+   generates one page per non-empty group at `/groups/<slug>/`.
+7. Prints every repo that landed in `Other`, plus the full repo-to-group mapping.
+
+### Cache and full syncs
+
+`.sync-cache.json` (git-ignored) stores each repo's `pushed_at` and generated data.
+An unchanged repo is copied from the previous output instead of refetched. The cache
+is invalidated when grouping/title/description configuration changes, and by:
+
+```bash
+npm run sync -- --full          # or FULL_SYNC=1 npm run sync
+```
+
+CI always does a full run. Delete `.sync-cache.json` at any time to force one locally.
+
+## Groups
+
+Every repo belongs to exactly one group. A repo's group is resolved in this order:
+
+1. `overrides.<repo>.group` in `repos.config.json`
+2. `assign.<repo>`: the explicit repo-to-group map
+3. the first GitHub topic found in `topicToGroup`
+4. `defaultGroup` (`Other`)
+
+`groups` sets the order, one-line description and optional pinned `order` of each
+group. Pinned repos appear first in that group, in the listed order; everything else
+is most recently pushed first. Groups with no repos are hidden, unlisted groups are
+added alphabetically, and `Other` is always last. All grouping decisions live in
+`repos.config.json`, never in generated files.
+
+Current groups (19 repos, 5 non-empty):
+
+| Group | Repos |
+| --- | --- |
+| Web apps | Scheduler, our-wishlist, Benha, Ar50pg, Ar50pg2, input-demo, portfolio |
+| Data & ML | HMLA-Prediction, RFM-Analysis-ORTD, DevSkillsforCareer, econo, FraudDetection, HomeCredit-Default-Risk, OCR |
+| Language & translation | Newwording |
+| Hardware & firmware | LerdgeIX-ModLogs, Optiflex3020-BIOSReflash |
+| Tools & automation | blank-app, image-convert |
+
+### Topics to add on GitHub
+
+You do not have to change topics, but these make future repos group themselves through
+`topicToGroup`:
+
+| Repository | Suggested topics |
+| --- | --- |
+| Scheduler, our-wishlist, portfolio, Benha, Ar50pg, Ar50pg2, input-demo | `web`, `webapp`, `frontend` |
+| Newwording | `translation`, `language-learning`, `vocabulary` |
+| HMLA-Prediction, RFM-Analysis-ORTD, DevSkillsforCareer, econo, FraudDetection, HomeCredit-Default-Risk, OCR | `data-science`, `machine-learning`, `data-analysis`, `jupyter-notebook` |
+| LerdgeIX-ModLogs | `hardware`, `3d-printing` |
+| Optiflex3020-BIOSReflash | `hardware`, `firmware`, `bios` |
+| blank-app, image-convert | `automation`, `template`, `cli` |
+
+`topicToGroup` also maps `trading`, `fintech`, `crypto`, `thesis`, `research`, `paper`,
+`electronics`, `ocr`, `computer-vision`, `streamlit`, `react`, `nextjs` and others so
+new repos land in a sensible group without edits.
+
+## Pages
+
+- **Landing** (`/`): a “Recently updated” row (top 6 across all groups), then one
+  section per group, with a client-side name/topic/description filter and a language
+  filter. Filter state is stored in `?q=` and `?lang=` so it survives a reload or share.
+- **Group pages** (`/groups/<slug>/`): description, language summary and the group's
+  repo grid.
+- **Repo overview** (`/repos/<slug>/`): a facts block (group, language, license, stars,
+  forks, last push, topics and links), then the README or generated file-tree overview.
+- **Releases** (`/repos/<slug>/releases/`): the latest releases, only generated when
+  the repo has at least one.
+- **Changelog** (`/changelog/`): releases across all repos, newest first, with the group
+  shown for each entry.
+- **404**: custom page in the same design system.
+
+Search is built with Pagefind and covers every generated page. Each repo page and doc
+page includes `<meta name="repo">` and `<meta name="group">` tags plus hidden text, so
+searching a repo or group name finds the right pages. Sidebar groups stay collapsed
+except the section containing the page you are reading.
+
+## Design rules
+
+JetBrains Mono only. Ink `#0a0a0a` on white. 1px hairlines at `rgba(10,10,10,.12)`.
+Square corners, no drop shadows, no gradients. Hover and active states invert (ink fill,
+white text). Section labels are 12px uppercase with 0.04em tracking; helper text is
+14px lowercase in muted ink. Interactive targets are at least 48px on touch screens,
+with a visible 2px focus ring and `prefers-reduced-motion` support. Dark mode is the same
+system inverted (white ink on `#0a0a0a`). Tokens live in `src/styles/theme.css`; the
+JetBrains Mono files are self-hosted in `src/styles/fonts/` and bundled through Vite so
+they respect `BASE_URL`.
+
+## Generated files (do not hand-edit)
+
+- `src/content/docs/repos/**`
+- `src/content/docs/groups/**`
+- `src/data/repos.json`
+- `src/data/groups.json`
+- `src/data/meta.json`
+
+Fix problems in `scripts/`, `repos.config.json` or the Astro components instead.
+
+## Deploy to GitHub Pages
+
+1. Push this repository to GitHub.
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. Run the **Sync and deploy docs** workflow once (Actions → Sync and deploy docs →
+   Run workflow). It also runs on every push to `main` and daily at 03:17 UTC.
+4. Project pages (`https://<owner>.github.io/repo-docs/`) are handled automatically:
+   the workflow sets `BASE_PATH=/repo-docs`. A user-pages repo named
+   `<owner>.github.io` gets `BASE_PATH=/`. Set the same variables yourself if you deploy
+   elsewhere.
+5. Optional private repos: create a fine-grained `REPO_DOCS_TOKEN` secret with
+   **Contents: read** and **Metadata: read**, set `includePrivate: true` in
+   `repos.config.json`, and remember that the built Pages site is public.
+6. Optional manual token: set `GITHUB_TOKEN` in your shell for local syncs. CI uses the
+   repository's `GITHUB_TOKEN` unless `REPO_DOCS_TOKEN` exists.
+
+Workflow failures already send an email notification to the repository owner through
+GitHub's normal Actions notifications. No extra setup is needed.
+
+Test a project-pages build locally:
+
+```bash
+BASE_PATH=/repo-docs SITE_URL=https://wh1skeyy.github.io npm run build
+```
+
+## Troubleshooting
+
+- **Rate limit:** set `GITHUB_TOKEN`; the message includes the reset time.
+- **A repo is in “Other”:** add `assign.<repo>` or a topic mapped in `topicToGroup`.
+- **Broken README output:** fix `scripts/lib.mjs` (and add a test) rather than the
+  generated page. The sync handles raw HTML, badge rows, relative links, directories,
+  anchors, non-`main` branches, empty repos and very long descriptions.
+- **Stale page after a config edit:** the cache invalidates automatically; if you edited
+  the renderer, run `npm run sync -- --full`.

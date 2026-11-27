@@ -1,0 +1,57 @@
+name: Sync and deploy docs
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *" # daily, pulls fresh READMEs from every repo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Test helpers
+        run: npm test
+      - name: Sync repositories
+        env:
+          # Add a fine-grained PAT as REPO_DOCS_TOKEN only if you want private repos.
+          GITHUB_TOKEN: ${{ secrets.REPO_DOCS_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_USER: ${{ github.repository_owner }}
+          # The schedule always fetches every repo; the local .sync-cache.json is for development.
+          FULL_SYNC: "1"
+        run: node scripts/sync-repos.mjs
+      - name: Build
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+          BASE_PATH: ${{ endsWith(github.repository, '.github.io') && '/' || format('/{0}', github.event.repository.name) }}
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

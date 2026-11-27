@@ -1,0 +1,163 @@
+{
+  "user": "wh1skeyy",
+  "includeForks": false,
+  "includePrivate": false,
+  "includeArchived": true,
+  "exclude": [
+    "wh1skeyy"
+  ],
+  "overrides": {
+    "Scheduler": {
+      "title": "Scheduler",
+      "description": "Personal editorial booking page with a Google Apps Script backend."
+    },
+    "Ar50pg": {
+      "description": "Split-screen registration portal built from a Figma code bundle."
+    },
+    "Ar50pg2": {
+      "description": "Second iteration of the split-screen registration portal from Figma."
+    },
+    "Benha": {
+      "description": "Personalized wishlist app with a Supabase and S3 backend."
+    },
+    "blank-app": {
+      "description": "Streamlit starter template for a small Python web app."
+    },
+    "econo": {
+      "description": "Economics notebooks and analysis."
+    },
+    "FraudDetection": {
+      "description": "Fraud detection repository; no code has been pushed yet."
+    },
+    "HomeCredit-Default-Risk": {
+      "description": "Home Credit default-risk repository; no code has been pushed yet."
+    },
+    "image-convert": {
+      "description": "Small Python image conversion utility."
+    },
+    "input-demo": {
+      "description": "Small HTML input demo."
+    },
+    "Newwording": {
+      "description": "Generate vocabulary exercises from a text file."
+    },
+    "OCR": {
+      "description": "Optical character recognition experiments and notes."
+    },
+    "portfolio": {
+      "description": "Personal portfolio site."
+    }
+  },
+  "groups": [
+    {
+      "name": "Web apps",
+      "description": "sites and apps that run in the browser",
+      "order": [
+        "Scheduler",
+        "our-wishlist"
+      ]
+    },
+    {
+      "name": "Data & ML",
+      "description": "notebooks, datasets and predictive models",
+      "order": [
+        "HMLA-Prediction",
+        "RFM-Analysis-ORTD"
+      ]
+    },
+    {
+      "name": "Language & translation",
+      "description": "vocabulary, learning and translation tools",
+      "order": [
+        "Newwording"
+      ]
+    },
+    {
+      "name": "Hardware & firmware",
+      "description": "printers, boards, firmware and electronics",
+      "order": [
+        "LerdgeIX-ModLogs",
+        "Optiflex3020-BIOSReflash"
+      ]
+    },
+    {
+      "name": "Tools & automation",
+      "description": "scripts and workflows that save time",
+      "order": [
+        "blank-app",
+        "image-convert"
+      ]
+    },
+    {
+      "name": "Trading & fintech",
+      "description": "bots, screening and market tooling"
+    },
+    {
+      "name": "Research & thesis",
+      "description": "data pipelines and written research"
+    }
+  ],
+  "defaultGroup": "Other",
+  "assign": {
+    "Scheduler": "Web apps",
+    "our-wishlist": "Web apps",
+    "Benha": "Web apps",
+    "Ar50pg": "Web apps",
+    "Ar50pg2": "Web apps",
+    "input-demo": "Web apps",
+    "portfolio": "Web apps",
+    "DevSkillsforCareer": "Data & ML",
+    "econo": "Data & ML",
+    "FraudDetection": "Data & ML",
+    "HMLA-Prediction": "Data & ML",
+    "HomeCredit-Default-Risk": "Data & ML",
+    "OCR": "Data & ML",
+    "RFM-Analysis-ORTD": "Data & ML",
+    "Newwording": "Language & translation",
+    "LerdgeIX-ModLogs": "Hardware & firmware",
+    "Optiflex3020-BIOSReflash": "Hardware & firmware",
+    "blank-app": "Tools & automation",
+    "image-convert": "Tools & automation"
+  },
+  "topicToGroup": {
+    "web": "Web apps",
+    "website": "Web apps",
+    "webapp": "Web apps",
+    "frontend": "Web apps",
+    "react": "Web apps",
+    "nextjs": "Web apps",
+    "figma": "Web apps",
+    "streamlit": "Web apps",
+    "portfolio": "Web apps",
+    "data-science": "Data & ML",
+    "data-analysis": "Data & ML",
+    "machine-learning": "Data & ML",
+    "deep-learning": "Data & ML",
+    "jupyter": "Data & ML",
+    "jupyter-notebook": "Data & ML",
+    "notebook": "Data & ML",
+    "analytics": "Data & ML",
+    "ocr": "Data & ML",
+    "computer-vision": "Data & ML",
+    "translation": "Language & translation",
+    "language-learning": "Language & translation",
+    "vocabulary": "Language & translation",
+    "linguistics": "Language & translation",
+    "trading": "Trading & fintech",
+    "fintech": "Trading & fintech",
+    "crypto": "Trading & fintech",
+    "firmware": "Hardware & firmware",
+    "3d-printing": "Hardware & firmware",
+    "hardware": "Hardware & firmware",
+    "electronics": "Hardware & firmware",
+    "bios": "Hardware & firmware",
+    "thesis": "Research & thesis",
+    "research": "Research & thesis",
+    "paper": "Research & thesis",
+    "automation": "Tools & automation",
+    "cli": "Tools & automation",
+    "script": "Tools & automation",
+    "template": "Tools & automation",
+    "n8n": "Tools & automation"
+  }
+}
