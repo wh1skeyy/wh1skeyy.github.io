@@ -158,19 +158,23 @@ Fix problems in `scripts/`, `repos.config.json` or the Astro components instead.
 
 ## Deploy to GitHub Pages
 
-1. Push this repository to GitHub.
+This site is published as the user-pages repo **`wh1skeyy.github.io`**, so it is served
+from the domain root at `https://wh1skeyy.github.io/`.
+
+1. Push this repository to GitHub as `wh1skeyy.github.io`.
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. Run the **Sync and deploy docs** workflow once (Actions → Sync and deploy docs →
    Run workflow). It also runs on every push to `main` and daily at 03:17 UTC.
-4. Project pages (`https://<owner>.github.io/repo-docs/`) are handled automatically:
-   the workflow sets `BASE_PATH=/repo-docs`. A user-pages repo named
-   `<owner>.github.io` gets `BASE_PATH=/`. Set the same variables yourself if you deploy
-   elsewhere.
+4. The workflow derives `BASE_PATH` from the repository name: a user-pages repo named
+   `<owner>.github.io` gets `/`, anything else gets `/<repo>`. Set the same variables
+   yourself if you deploy elsewhere.
 5. Optional private repos: create a fine-grained `REPO_DOCS_TOKEN` secret with
    **Contents: read** and **Metadata: read**, set `includePrivate: true` in
    `repos.config.json`, and remember that the built Pages site is public.
 6. Optional manual token: set `GITHUB_TOKEN` in your shell for local syncs. CI uses the
    repository's `GITHUB_TOKEN` unless `REPO_DOCS_TOKEN` exists.
+
+The site's own repository is listed in `hidden`, so it never documents itself.
 
 Workflow failures already send an email notification to the repository owner through
 GitHub's normal Actions notifications. No extra setup is needed.

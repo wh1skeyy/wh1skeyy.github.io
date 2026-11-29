@@ -4,7 +4,8 @@
   "includePrivate": false,
   "includeArchived": true,
   "hidden": [
-    "wh1skeyy"
+    "wh1skeyy",
+    "wh1skeyy.github.io"
   ],
   "overrides": {
     "Scheduler": {
