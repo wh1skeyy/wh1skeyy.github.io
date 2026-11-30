@@ -1,0 +1,38 @@
+﻿---
+import repos from '../data/repos.json';
+import groups from '../data/groups.json';
+import meta from '../data/meta.json';
+
+const repoCount = repos.length;
+const groupCount = groups.length;
+const latest = repos
+  .map((r) => r.updated)
+  .filter(Boolean)
+  .sort()
+  .at(-1);
+const formatted = latest
+  ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(latest))
+  : null;
+---
+
+<div class="home-intro not-content">
+  <p class="home-lead">
+    Generated documentation for every public repository on
+    <a href={`https://github.com/${meta.user || 'wh1skeyy'}`}>github.com/{meta.user || 'wh1skeyy'}</a>.
+    Each page is synced from the repository README, docs folder, and metadata.
+  </p>
+  <dl class="home-stats" aria-label="Site summary">
+    <div class="home-stat">
+      <dt>Repositories</dt>
+      <dd>{repoCount}</dd>
+    </div>
+    <div class="home-stat">
+      <dt>Groups</dt>
+      <dd>{groupCount}</dd>
+    </div>
+    <div class="home-stat">
+      <dt>Latest push</dt>
+      <dd>{formatted ? <time datetime={latest}>{formatted}</time> : 'unknown'}</dd>
+    </div>
+  </dl>
+</div>
