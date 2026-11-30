@@ -55,7 +55,7 @@
     "description": "printers, boards, firmware and electronics",
     "order": [
       "LerdgeIX-ModLogs",
-      "Optiflex3020-BIOSReflash"
+      "Optiplex3020-BIOSReflash"
     ],
     "count": 2,
     "languages": []

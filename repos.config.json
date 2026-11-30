@@ -78,7 +78,7 @@
       "description": "printers, boards, firmware and electronics",
       "order": [
         "LerdgeIX-ModLogs",
-        "Optiflex3020-BIOSReflash"
+        "Optiplex3020-BIOSReflash"
       ]
     },
     {
@@ -116,7 +116,7 @@
     "RFM-Analysis-ORTD": "Data & ML",
     "Newwording": "Language & translation",
     "LerdgeIX-ModLogs": "Hardware & firmware",
-    "Optiflex3020-BIOSReflash": "Hardware & firmware",
+    "Optiplex3020-BIOSReflash": "Hardware & firmware",
     "blank-app": "Tools & automation",
     "image-convert": "Tools & automation"
   },

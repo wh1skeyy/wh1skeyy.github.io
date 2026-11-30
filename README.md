@@ -72,7 +72,7 @@ Current groups (19 repos, 5 non-empty):
 | Web apps | Scheduler, our-wishlist, Benha, Ar50pg, Ar50pg2, input-demo, portfolio |
 | Data & ML | HMLA-Prediction, RFM-Analysis-ORTD, DevSkillsforCareer, econo, FraudDetection, HomeCredit-Default-Risk, OCR |
 | Language & translation | Newwording |
-| Hardware & firmware | LerdgeIX-ModLogs, Optiflex3020-BIOSReflash |
+| Hardware & firmware | LerdgeIX-ModLogs, Optiplex3020-BIOSReflash |
 | Tools & automation | blank-app, image-convert |
 
 ### Topics to add on GitHub
@@ -86,7 +86,7 @@ You do not have to change topics, but these make future repos group themselves t
 | Newwording | `translation`, `language-learning`, `vocabulary` |
 | HMLA-Prediction, RFM-Analysis-ORTD, DevSkillsforCareer, econo, FraudDetection, HomeCredit-Default-Risk, OCR | `data-science`, `machine-learning`, `data-analysis`, `jupyter-notebook` |
 | LerdgeIX-ModLogs | `hardware`, `3d-printing` |
-| Optiflex3020-BIOSReflash | `hardware`, `firmware`, `bios` |
+| Optiplex3020-BIOSReflash | `hardware`, `firmware`, `bios` |
 | blank-app, image-convert | `automation`, `template`, `cli` |
 
 `topicToGroup` also maps `trading`, `fintech`, `crypto`, `thesis`, `research`, `paper`,
