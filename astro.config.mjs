@@ -82,6 +82,7 @@ export default defineConfig({
       customCss: ['./src/styles/fonts.css', './src/styles/theme.css'],
       components: {
         Footer: './src/components/Footer.astro',
+        Head: './src/components/Head.astro',
       },
       expressiveCode: {
         styleOverrides: { borderRadius: '0' },
