@@ -26,6 +26,7 @@ import {
   searchText,
   factsBlock,
   releasePageSource,
+  formatRateLimitError,
 } from './lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,13 +68,34 @@ async function gh(route, accept = 'application/vnd.github+json') {
       const remaining = res.headers.get('x-ratelimit-remaining');
       const reset = res.headers.get('x-ratelimit-reset');
       const retryAfter = Number(res.headers.get('retry-after') || 0);
-      if ((remaining && remaining !== '0') || attempt >= 2) {
-        throw new Error(
-          `GitHub rate limit hit${reset ? ` (resets ${new Date(Number(reset) * 1000).toISOString()})` : ''}. Set GITHUB_TOKEN.`,
-        );
+      const resetAt = reset ? new Date(Number(reset) * 1000).toISOString() : '';
+      const exhausted = remaining === '0';
+      const secondary = !exhausted && (retryAfter > 0 || res.status === 429);
+      if (exhausted || secondary) {
+        if (attempt >= 2) {
+          throw new Error(
+            `GitHub rate limit hit${resetAt ? ` (resets ${resetAt})` : ''}. ${
+              TOKEN
+                ? 'Authenticated requests are limited too; wait for the reset or reduce sync scope.'
+                : 'Set GITHUB_TOKEN for a higher limit.'
+            }`,
+          );
+        }
+        const waitMs = retryAfter
+          ? retryAfter * 1000
+          : exhausted && reset
+            ? Math.max(Number(reset) * 1000 - Date.now(), 1000)
+            : 2 ** attempt * 1000;
+        await sleep(Math.min(waitMs, 60_000));
+        continue;
       }
-      await sleep(retryAfter ? retryAfter * 1000 : 2 ** attempt * 1000);
-      continue;
+      const body = await res.text().catch(() => '');
+      const detail = body ? `: ${body.slice(0, 240)}` : '';
+      const hint =
+        /resource not accessible by integration/i.test(body) && route.includes('/user/repos')
+          ? ' The Actions GITHUB_TOKEN cannot list user repos; use /users/<user>/repos for public repos, or set REPO_DOCS_TOKEN with repo read access for private repos.'
+          : '';
+      throw new Error(`GitHub API ${res.status} for ${url}${detail}${hint}`);
     }
     if (res.status >= 500 && attempt < 2) {
       await sleep(500 * (attempt + 1));
@@ -100,11 +122,34 @@ async function rawText(url) {
 
 async function listRepos() {
   const all = [];
+  const canUseUserEndpoint = Boolean(TOKEN);
+  let useUserEndpoint = canUseUserEndpoint;
   for (let page = 1; ; page++) {
-    const route = TOKEN
+    const route = useUserEndpoint
       ? `/user/repos?affiliation=owner&per_page=100&page=${page}`
       : `/users/${USER}/repos?per_page=100&page=${page}`;
-    const batch = await gh(route);
+    let batch;
+    try {
+      batch = await gh(route);
+    } catch (error) {
+      if (
+        useUserEndpoint &&
+        page === 1 &&
+        /403/.test(error.message) &&
+        /resource not accessible by integration|Bad credentials|\/user\/repos/i.test(error.message)
+      ) {
+        if (config.includePrivate) {
+          throw new Error(
+            `${error.message}\nPrivate repo sync needs REPO_DOCS_TOKEN with repository read access. The default Actions GITHUB_TOKEN cannot use /user/repos.`,
+          );
+        }
+        console.warn('  note: /user/repos is not accessible with this token; falling back to public /users/<user>/repos.');
+        useUserEndpoint = false;
+        batch = await gh(`/users/${USER}/repos?per_page=100&page=${page}`);
+      } else {
+        throw error;
+      }
+    }
     if (!Array.isArray(batch) || batch.length === 0) break;
     all.push(...batch);
     if (batch.length < 100) break;
@@ -505,7 +550,7 @@ async function main() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   main().catch(async (error) => {
-    console.error(`\nSync failed: ${error.message}`);
+    console.error(`\nSync failed: ${formatRateLimitError(error, { tokenPresent: Boolean(TOKEN) })}`);
     console.error('Previously generated docs were left untouched.');
     await fs.rm(TMP_ROOT, { recursive: true, force: true }).catch(() => {});
     process.exit(1);

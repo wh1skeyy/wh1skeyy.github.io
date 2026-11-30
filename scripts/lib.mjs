@@ -474,6 +474,16 @@ export function searchHead(repo, group) {
   ];
 }
 
+export function formatRateLimitError(error, { tokenPresent = false } = {}) {
+  const message = String(error?.message || error || '');
+  if (!/rate limit hit/i.test(message)) return message;
+  const reset = message.match(/\(resets ([^)]+)\)/)?.[1];
+  if (tokenPresent) {
+    return `GitHub rate limit hit${reset ? ` (resets ${reset})` : ''}. Authenticated requests are limited too; wait for the reset, retry later, or reduce sync scope.`;
+  }
+  return `GitHub rate limit hit${reset ? ` (resets ${reset})` : ''}. Set GITHUB_TOKEN for a higher limit. For GitHub Actions, pass GITHUB_TOKEN or REPO_DOCS_TOKEN to the sync step.`;
+}
+
 export function searchText(repo, group) {
   return `<p class="sr-only">Repository: ${escapeHtml(repo)}. Group: ${escapeHtml(group)}.</p>`;
 }
