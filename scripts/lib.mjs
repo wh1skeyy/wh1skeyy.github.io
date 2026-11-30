@@ -25,8 +25,30 @@ export function truncate(text, max = 220) {
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:!?-]+$/, '')}…`;
 }
 
-function stripFrontmatter(md) {
-  return md.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+export function stripFrontmatter(md) {
+  return String(md ?? '')
+    .replace(/^\uFEFF/, '')
+    .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+}
+
+/**
+ * Read simple `key: value` pairs from a leading YAML frontmatter block.
+ * Only string-ish values are supported; anything else is ignored.
+ */
+export function readFrontmatter(md) {
+  const text = String(md ?? '').replace(/^\uFEFF/, '');
+  const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return {};
+  const fields = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const pair = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.+)$/);
+    if (!pair) continue;
+    let value = pair[2].trim();
+    if (/^["'].*["']$/.test(value)) value = value.slice(1, -1);
+    else if (/^[\[{]/.test(value)) continue;
+    fields[pair[1]] = value.replace(/\\"/g, '"').trim();
+  }
+  return fields;
 }
 
 function stripDangerousHtml(md) {

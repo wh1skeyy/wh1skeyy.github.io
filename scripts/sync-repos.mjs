@@ -22,6 +22,8 @@ import {
   collectLanguages,
   docPageSlug,
   frontmatter,
+  readFrontmatter,
+  stripFrontmatter,
   searchHead,
   searchText,
   factsBlock,
@@ -295,24 +297,36 @@ async function processRepo({ repo, slug }) {
   }
 
   // /docs can be nested. Keep the folder structure so Starlight renders nested sidebar groups.
+  // Standalone Starlight sites often keep content at docs/src/content/docs/**; strip that
+  // prefix so portal slugs stay clean, and skip the Starlight root index because the repo
+  // README already becomes the generated overview page.
+  const starlightDocsPrefix = /^docs\/src\/content\/docs\//i;
   const docFiles = files
     .filter((file) => /^docs\/.*\.mdx?$/i.test(file) && !file.split('/').includes('node_modules'))
+    .filter((file) => !starlightDocsPrefix.test(file) || !/^index\.mdx?$/i.test(file.replace(starlightDocsPrefix, '')))
     .sort();
   const usedDocs = new Set(['index', 'releases']);
   for (const file of docFiles.slice(0, 120)) {
     const text = await getFile(repo, file);
     if (!text) continue;
-    let docSlug = docPageSlug(file);
+    const starlightRel = starlightDocsPrefix.test(file) ? file.replace(starlightDocsPrefix, '') : null;
+    const slugSource = starlightRel ? `docs/${starlightRel}` : file;
+    let docSlug = docPageSlug(slugSource);
     let n = 2;
-    while (usedDocs.has(docSlug)) docSlug = `${docPageSlug(file)}-${n++}`;
+    while (usedDocs.has(docSlug)) docSlug = `${docPageSlug(slugSource)}-${n++}`;
     usedDocs.add(docSlug);
 
-    const h1 = text.match(/^#\s+(.+)$/m)?.[1]?.trim();
+    const fm = readFrontmatter(text);
+    const body = stripFrontmatter(text);
+    const h1 = body.match(/^#\s+(.+)$/m)?.[1]?.trim();
     const fileTitle = path.posix.basename(file).replace(/\.mdx?$/i, '').replace(/[-_]/g, ' ');
-    const title = (h1 || fileTitle).replace(/[*_`]/g, '').slice(0, 120);
+    const title = String(fm.title || h1 || fileTitle)
+      .replace(/[*_`]/g, '')
+      .trim()
+      .slice(0, 120);
     const docDir = path.posix.dirname(file);
-    const rewritten = cleanReadme(rewriteLinks(text, repo, docDir, new Set(files)));
-    const docDescription = firstParagraph(text) || `${title} for ${displayTitle}.`;
+    const rewritten = cleanReadme(rewriteLinks(body, repo, docDir, new Set(files)));
+    const docDescription = truncate(fm.description || firstParagraph(text) || `${title} for ${displayTitle}.`, 220);
 
     const target = path.join(dir, `${docSlug}.md`);
     await fs.mkdir(path.dirname(target), { recursive: true });

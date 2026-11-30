@@ -57,7 +57,7 @@
       "LerdgeIX-ModLogs",
       "Optiplex3020-BIOSReflash"
     ],
-    "count": 2,
+    "count": 1,
     "languages": []
   },
   {
@@ -66,11 +66,25 @@
     "description": "scripts and workflows that save time",
     "order": [
       "blank-app",
-      "image-convert"
+      "image-convert",
+      "WE-Extract"
     ],
-    "count": 2,
+    "count": 3,
     "languages": [
-      "Python"
+      "Python",
+      "CSS",
+      "HTML",
+      "JavaScript",
+      "Shell",
+      "TypeScript"
     ]
+  },
+  {
+    "name": "Other",
+    "slug": "other",
+    "description": "",
+    "order": [],
+    "count": 1,
+    "languages": []
   }
 ]

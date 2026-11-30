@@ -47,6 +47,9 @@
     },
     "portfolio": {
       "description": "Personal portfolio site."
+    },
+    "WE-Extract": {
+      "description": "Local Wallpaper Engine video extractor with a small web GUI."
     }
   },
   "groups": [
@@ -86,7 +89,8 @@
       "description": "scripts and workflows that save time",
       "order": [
         "blank-app",
-        "image-convert"
+        "image-convert",
+        "WE-Extract"
       ]
     },
     {
@@ -118,7 +122,8 @@
     "LerdgeIX-ModLogs": "Hardware & firmware",
     "Optiplex3020-BIOSReflash": "Hardware & firmware",
     "blank-app": "Tools & automation",
-    "image-convert": "Tools & automation"
+    "image-convert": "Tools & automation",
+    "WE-Extract": "Tools & automation"
   },
   "topicToGroup": {
     "web": "Web apps",

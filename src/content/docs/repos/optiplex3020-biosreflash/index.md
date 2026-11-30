@@ -3,16 +3,16 @@ title: "Optiplex3020-BIOSReflash"
 description: "A possible fix for the soft reboot / warm restart black-screen issue on Dell OptiPlex 3020 systems by reflashing BIOS A10."
 editUrl: "https://github.com/wh1skeyy/Optiplex3020-BIOSReflash/edit/main/README.md"
 sidebar: {"label":"Overview","order":0}
-head: [{"tag":"meta","attrs":{"name":"repo","content":"Optiplex3020-BIOSReflash"}},{"tag":"meta","attrs":{"name":"group","content":"Hardware & firmware"}}]
+head: [{"tag":"meta","attrs":{"name":"repo","content":"Optiplex3020-BIOSReflash"}},{"tag":"meta","attrs":{"name":"group","content":"Other"}}]
 prev: false
 next: false
 ---
 
-<p class="sr-only">Repository: Optiplex3020-BIOSReflash. Group: Hardware &amp; firmware.</p>
+<p class="sr-only">Repository: Optiplex3020-BIOSReflash. Group: Other.</p>
 
 <div class="repo-facts not-content">
 <dl>
-<div class="fact"><dt>Group</dt><dd><a href="../../groups/hardware-and-firmware/">Hardware &amp; firmware</a></dd></div>
+<div class="fact"><dt>Group</dt><dd><a href="../../groups/other/">Other</a></dd></div>
 <div class="fact"><dt>Language</dt><dd>not detected</dd></div>
 <div class="fact"><dt>License</dt><dd>none declared</dd></div>
 <div class="fact"><dt>Stars</dt><dd>0</dd></div>

@@ -65,15 +65,16 @@ is most recently pushed first. Groups with no repos are hidden, unlisted groups 
 added alphabetically, and `Other` is always last. All grouping decisions live in
 `repos.config.json`, never in generated files.
 
-Current groups (19 repos, 5 non-empty):
+Current groups (20 repos, 6 non-empty):
 
 | Group | Repos |
 | --- | --- |
 | Web apps | Scheduler, our-wishlist, Benha, Ar50pg, Ar50pg2, input-demo, portfolio |
 | Data & ML | HMLA-Prediction, RFM-Analysis-ORTD, DevSkillsforCareer, econo, FraudDetection, HomeCredit-Default-Risk, OCR |
 | Language & translation | Newwording |
-| Hardware & firmware | LerdgeIX-ModLogs, Optiplex3020-BIOSReflash |
-| Tools & automation | blank-app, image-convert |
+| Hardware & firmware | LerdgeIX-ModLogs |
+| Tools & automation | blank-app, image-convert, WE-Extract |
+| Other | Optiplex3020-BIOSReflash |
 
 ### Topics to add on GitHub
 
