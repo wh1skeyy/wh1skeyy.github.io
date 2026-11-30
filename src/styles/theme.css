@@ -610,3 +610,10 @@ header.header,
   background-image: none;
 }
 
+
+starlight-toc a {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  padding-block: 2px;
+}
