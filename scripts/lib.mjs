@@ -497,6 +497,17 @@ export function searchHead(repo, group) {
   ];
 }
 
+/**
+ * Sidebar position for a repo doc page. A page may pin itself with `order: 1`
+ * (1 = first) in its own frontmatter; every other page keeps the usual
+ * discovery position, so existing sites do not get reshuffled.
+ */
+export function docSidebarOrder(frontmatterOrder, index) {
+  const explicit = Number.parseInt(frontmatterOrder, 10);
+  if (Number.isFinite(explicit) && explicit > 0) return Math.min(explicit, 9);
+  return 10 + index;
+}
+
 export function formatRateLimitError(error, { tokenPresent = false } = {}) {
   const message = String(error?.message || error || '');
   if (!/rate limit hit/i.test(message)) return message;

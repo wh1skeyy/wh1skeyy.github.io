@@ -8,6 +8,7 @@ import {
   fallbackPage,
   collectLanguages,
   docPageSlug,
+  docSidebarOrder,
   frontmatter,
 } from '../scripts/lib.mjs';
 
@@ -180,6 +181,15 @@ test('docPageSlug keeps nested docs paths and avoids reserved page names', () =>
   assert.equal(docPageSlug('docs/guide/index.md'), 'guide/index');
   assert.equal(docPageSlug('docs/README.md'), 'docs-readme');
   assert.equal(docPageSlug('docs/releases.md'), 'docs-releases');
+});
+
+test('docSidebarOrder honours an explicit order and keeps unordered pages after it', () => {
+  assert.equal(docSidebarOrder('1', 0), 1);
+  assert.equal(docSidebarOrder('4', 3), 4);
+  assert.equal(docSidebarOrder(undefined, 0), 10);
+  assert.equal(docSidebarOrder('', 2), 12);
+  assert.equal(docSidebarOrder('nope', 1), 11);
+  assert.equal(docSidebarOrder('0', 1), 11);
 });
 
 test('frontmatter serialises strings, arrays and booleans as YAML-safe JSON', () => {
