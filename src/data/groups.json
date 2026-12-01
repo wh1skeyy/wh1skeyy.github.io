@@ -57,7 +57,7 @@
       "LerdgeIX-ModLogs",
       "Optiplex3020-BIOSReflash"
     ],
-    "count": 1,
+    "count": 2,
     "languages": []
   },
   {
@@ -67,24 +67,17 @@
     "order": [
       "blank-app",
       "image-convert",
-      "WE-Extract"
+      "WE-Extract",
+      "hmu2pdf"
     ],
-    "count": 3,
+    "count": 4,
     "languages": [
       "Python",
-      "CSS",
       "HTML",
       "JavaScript",
+      "CSS",
       "Shell",
       "TypeScript"
     ]
-  },
-  {
-    "name": "Other",
-    "slug": "other",
-    "description": "",
-    "order": [],
-    "count": 1,
-    "languages": []
   }
 ]

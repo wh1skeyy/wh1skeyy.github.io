@@ -259,6 +259,70 @@
     "releases": []
   },
   {
+    "name": "hmu2pdf",
+    "fullName": "wh1skeyy/hmu2pdf",
+    "title": "hmu2pdf",
+    "slug": "hmu2pdf",
+    "description": "Python CLI and static web app that downloads HMU library page images and bundles them into a PDF.",
+    "descriptionSource": "override",
+    "language": "HTML",
+    "languages": [
+      "HTML",
+      "JavaScript",
+      "Python"
+    ],
+    "stars": 0,
+    "forks": 0,
+    "size": 39,
+    "created": "2026-12-01T09:58:56Z",
+    "updated": "2026-12-01T10:30:24Z",
+    "url": "https://github.com/wh1skeyy/hmu2pdf",
+    "homepage": null,
+    "defaultBranch": "main",
+    "license": null,
+    "topics": [],
+    "archived": false,
+    "fork": false,
+    "private": false,
+    "group": "Tools & automation",
+    "hasReadme": true,
+    "readmeEmpty": false,
+    "readmeTruncated": false,
+    "docs": [
+      {
+        "title": "Architecture",
+        "slug": "architecture",
+        "path": "docs/architecture.md"
+      },
+      {
+        "title": "Configuration",
+        "slug": "configuration",
+        "path": "docs/configuration.md"
+      },
+      {
+        "title": "Getting started",
+        "slug": "getting-started",
+        "path": "docs/getting-started.md"
+      },
+      {
+        "title": "HMU Ebook Scraper",
+        "slug": "docs-index",
+        "path": "docs/index.md"
+      },
+      {
+        "title": "Troubleshooting",
+        "slug": "troubleshooting",
+        "path": "docs/troubleshooting.md"
+      },
+      {
+        "title": "Usage",
+        "slug": "usage",
+        "path": "docs/usage.md"
+      }
+    ],
+    "releases": []
+  },
+  {
     "name": "HomeCredit-Default-Risk",
     "fullName": "wh1skeyy/HomeCredit-Default-Risk",
     "title": "HomeCredit-Default-Risk",
@@ -453,7 +517,7 @@
     "languages": [],
     "stars": 0,
     "forks": 0,
-    "size": 4610,
+    "size": 4611,
     "created": "2025-08-05T06:57:24Z",
     "updated": "2026-11-30T18:40:54Z",
     "url": "https://github.com/wh1skeyy/Optiplex3020-BIOSReflash",
@@ -544,7 +608,7 @@
     "fullName": "wh1skeyy/RFM-Analysis-ORTD",
     "title": "RFM-Analysis-ORTD",
     "slug": "rfm-analysis-ortd",
-    "description": "Dataset Source: Kaggle - Online Retail Transactions Dataset",
+    "description": "A Jupyter notebook that cleans an online retail transactions dataset, explores sales patterns, and segments customers with RFM (Recency, Frequency, Monetary) scoring. The output is a set of customer groups — loyal…",
     "descriptionSource": "readme",
     "language": "Jupyter Notebook",
     "languages": [
@@ -552,9 +616,9 @@
     ],
     "stars": 0,
     "forks": 0,
-    "size": 53787,
+    "size": 861,
     "created": "2025-12-29T05:05:22Z",
-    "updated": "2025-12-29T05:14:42Z",
+    "updated": "2026-12-01T14:03:24Z",
     "url": "https://github.com/wh1skeyy/RFM-Analysis-ORTD",
     "homepage": null,
     "defaultBranch": "main",
@@ -567,7 +631,28 @@
     "hasReadme": true,
     "readmeEmpty": false,
     "readmeTruncated": false,
-    "docs": [],
+    "docs": [
+      {
+        "title": "Architecture",
+        "slug": "architecture",
+        "path": "docs/architecture.md"
+      },
+      {
+        "title": "Getting Started",
+        "slug": "getting-started",
+        "path": "docs/getting-started.md"
+      },
+      {
+        "title": "Troubleshooting",
+        "slug": "troubleshooting",
+        "path": "docs/troubleshooting.md"
+      },
+      {
+        "title": "Usage",
+        "slug": "usage",
+        "path": "docs/usage.md"
+      }
+    ],
     "releases": []
   },
   {
@@ -586,7 +671,7 @@
     ],
     "stars": 0,
     "forks": 0,
-    "size": 2525,
+    "size": 2550,
     "created": "2026-11-24T12:20:20Z",
     "updated": "2026-11-30T18:29:16Z",
     "url": "https://github.com/wh1skeyy/Scheduler",
@@ -602,6 +687,68 @@
     "readmeEmpty": false,
     "readmeTruncated": false,
     "docs": [],
+    "releases": []
+  },
+  {
+    "name": "WE-Extract",
+    "fullName": "wh1skeyy/WE-Extract",
+    "title": "WE-Extract",
+    "slug": "we-extract",
+    "description": "Local Wallpaper Engine video extractor with a small web GUI.",
+    "descriptionSource": "override",
+    "language": "Python",
+    "languages": [
+      "Python",
+      "JavaScript",
+      "CSS",
+      "HTML",
+      "Shell",
+      "TypeScript"
+    ],
+    "stars": 0,
+    "forks": 0,
+    "size": 262,
+    "created": "2026-11-30T20:20:37Z",
+    "updated": "2026-11-30T20:36:40Z",
+    "url": "https://github.com/wh1skeyy/WE-Extract",
+    "homepage": null,
+    "defaultBranch": "main",
+    "license": "MIT",
+    "topics": [],
+    "archived": false,
+    "fork": false,
+    "private": false,
+    "group": "Tools & automation",
+    "hasReadme": true,
+    "readmeEmpty": false,
+    "readmeTruncated": false,
+    "docs": [
+      {
+        "title": "WE-Extract Docs",
+        "slug": "docs-readme",
+        "path": "docs/README.md"
+      },
+      {
+        "title": "Extraction & Recording",
+        "slug": "guides/extraction-and-recording",
+        "path": "docs/src/content/docs/guides/extraction-and-recording.md"
+      },
+      {
+        "title": "Getting Started",
+        "slug": "guides/getting-started",
+        "path": "docs/src/content/docs/guides/getting-started.md"
+      },
+      {
+        "title": "API Reference",
+        "slug": "reference/api",
+        "path": "docs/src/content/docs/reference/api.md"
+      },
+      {
+        "title": "Config & Files",
+        "slug": "reference/config-and-files",
+        "path": "docs/src/content/docs/reference/config-and-files.md"
+      }
+    ],
     "releases": []
   }
 ]

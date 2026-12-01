@@ -50,6 +50,9 @@
     },
     "WE-Extract": {
       "description": "Local Wallpaper Engine video extractor with a small web GUI."
+    },
+    "hmu2pdf": {
+      "description": "Python CLI and static web app that downloads HMU library page images and bundles them into a PDF."
     }
   },
   "groups": [
@@ -90,7 +93,8 @@
       "order": [
         "blank-app",
         "image-convert",
-        "WE-Extract"
+        "WE-Extract",
+        "hmu2pdf"
       ]
     },
     {
@@ -123,7 +127,8 @@
     "Optiplex3020-BIOSReflash": "Hardware & firmware",
     "blank-app": "Tools & automation",
     "image-convert": "Tools & automation",
-    "WE-Extract": "Tools & automation"
+    "WE-Extract": "Tools & automation",
+    "hmu2pdf": "Tools & automation"
   },
   "topicToGroup": {
     "web": "Web apps",
