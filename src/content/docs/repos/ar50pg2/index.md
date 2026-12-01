@@ -22,9 +22,7 @@ next: false
 </dl>
 </div>
 
-# Split-Screen Registration Portal
-
-  This is a code bundle for Split-Screen Registration Portal. The original project is available at https://www.figma.com/design/KtaLlsFxIcDdG6haLxpaCH/Split-Screen-Registration-Portal.
+This is a code bundle for Split-Screen Registration Portal. The original project is available at https://www.figma.com/design/KtaLlsFxIcDdG6haLxpaCH/Split-Screen-Registration-Portal.
 
   ## Running the code
 

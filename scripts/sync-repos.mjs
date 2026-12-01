@@ -42,7 +42,30 @@ const OUT_GROUP_DATA = path.join(ROOT, 'src/data/groups.json');
 const OUT_META = path.join(ROOT, 'src/data/meta.json');
 const CACHE_FILE = path.join(ROOT, '.sync-cache.json');
 
-const config = JSON.parse(await fs.readFile(path.join(ROOT, 'repos.config.json'), 'utf8'));
+function normalizeConfig(raw = {}) {
+  const config = raw && typeof raw === 'object' ? raw : {};
+  const user = typeof config.user === 'string' ? config.user.trim() : '';
+  if (!user) throw new Error('repos.config.json: "user" must be a non-empty string');
+  const defaultGroup = typeof config.defaultGroup === 'string' && config.defaultGroup.trim() ? config.defaultGroup.trim() : 'Other';
+  const asStringArray = (value) => (Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item.trim()) : []);
+  const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+  return {
+    ...config,
+    user,
+    includeForks: Boolean(config.includeForks),
+    includePrivate: Boolean(config.includePrivate),
+    includeArchived: Boolean(config.includeArchived),
+    hidden: asStringArray(config.hidden),
+    exclude: asStringArray(config.exclude),
+    overrides: asObject(config.overrides),
+    assign: asObject(config.assign),
+    topicToGroup: asObject(config.topicToGroup),
+    groups: Array.isArray(config.groups) ? config.groups : [],
+    defaultGroup,
+  };
+}
+
+const config = normalizeConfig(JSON.parse(await fs.readFile(path.join(ROOT, 'repos.config.json'), 'utf8')));
 const USER = process.env.GITHUB_USER || config.user;
 const TOKEN = process.env.GITHUB_TOKEN || '';
 const FULL_SYNC = process.env.FULL_SYNC === '1' || process.argv.includes('--full');
@@ -58,12 +81,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const encodePath = (value) => String(value).split('/').map((part) => encodeURIComponent(part)).join('/');
 
+const RATE_LIMIT_MAX_ATTEMPTS = 3;
+const RATE_LIMIT_MAX_WAIT_MS = 60_000;
+const SERVER_ERROR_MAX_ATTEMPTS = 3;
+const GITHUB_TIMEOUT_MS = 30_000;
+
+function rateLimitMessage(resetAt) {
+  return `GitHub rate limit hit${resetAt ? ` (resets ${resetAt})` : ''}. ${
+    TOKEN
+      ? 'Authenticated requests are limited too; wait for the reset or reduce sync scope.'
+      : 'Set GITHUB_TOKEN for a higher limit.'
+  }`;
+}
+
 async function gh(route, accept = 'application/vnd.github+json') {
   const url = route.startsWith('http') ? route : API + route;
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, {
       headers: { ...headers, Accept: accept },
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     });
     if (res.status === 404 || res.status === 409 || res.status === 451) return null;
     if (res.status === 403 || res.status === 429) {
@@ -74,21 +110,13 @@ async function gh(route, accept = 'application/vnd.github+json') {
       const exhausted = remaining === '0';
       const secondary = !exhausted && (retryAfter > 0 || res.status === 429);
       if (exhausted || secondary) {
-        if (attempt >= 2) {
-          throw new Error(
-            `GitHub rate limit hit${resetAt ? ` (resets ${resetAt})` : ''}. ${
-              TOKEN
-                ? 'Authenticated requests are limited too; wait for the reset or reduce sync scope.'
-                : 'Set GITHUB_TOKEN for a higher limit.'
-            }`,
-          );
-        }
+        if (attempt >= RATE_LIMIT_MAX_ATTEMPTS - 1) throw new Error(rateLimitMessage(resetAt));
         const waitMs = retryAfter
           ? retryAfter * 1000
           : exhausted && reset
             ? Math.max(Number(reset) * 1000 - Date.now(), 1000)
             : 2 ** attempt * 1000;
-        await sleep(Math.min(waitMs, 60_000));
+        await sleep(Math.min(waitMs, RATE_LIMIT_MAX_WAIT_MS));
         continue;
       }
       const body = await res.text().catch(() => '');
@@ -99,11 +127,15 @@ async function gh(route, accept = 'application/vnd.github+json') {
           : '';
       throw new Error(`GitHub API ${res.status} for ${url}${detail}${hint}`);
     }
-    if (res.status >= 500 && attempt < 2) {
+    if (res.status >= 500 && attempt < SERVER_ERROR_MAX_ATTEMPTS - 1) {
       await sleep(500 * (attempt + 1));
       continue;
     }
-    if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      const detail = body ? `: ${body.slice(0, 240)}` : '';
+      throw new Error(`GitHub API ${res.status} for ${url}${detail}`);
+    }
     return accept.includes('raw') ? res.text() : res.json();
   }
 }
@@ -377,6 +409,25 @@ const readJson = async (file, fallback) => {
   }
 };
 
+async function writeJsonAtomic(file, value) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.${Date.now()}.tmp`);
+  await fs.writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  try {
+    await fs.rename(tmp, file);
+  } catch (error) {
+    // Windows can refuse rename-over-existing; fall back to replace carefully.
+    if (process.platform === 'win32') {
+      await fs.rm(file, { force: true });
+      await fs.rename(tmp, file);
+    } else {
+      throw error;
+    }
+  } finally {
+    await fs.rm(tmp, { force: true }).catch(() => {});
+  }
+}
+
 /**
  * Replace `target` with `source` without a window where `target` is missing.
  * The old directory is renamed aside first and restored if the new one cannot be
@@ -384,7 +435,7 @@ const readJson = async (file, fallback) => {
  * Backups live in .sync-tmp so Astro's content glob never sees them.
  */
 async function swapDir(source, target) {
-  const backup = path.join(TMP_ROOT, `${path.basename(target)}.old-${process.pid}`);
+  const backup = path.join(TMP_ROOT, `${path.basename(target)}.old-${process.pid}-${Date.now()}`);
   const hadTarget = await fs
     .access(target)
     .then(() => true)
@@ -397,12 +448,13 @@ async function swapDir(source, target) {
     throw new Error(
       `${error.message}\nCould not replace ${path.relative(ROOT, target)}. ` +
         'Stop the dev server (npm run dev) and run the sync again.',
+      { cause: error },
     );
   }
   if (hadTarget) await fs.rm(backup, { recursive: true, force: true }).catch(() => {});
 }
 
-export { swapDir };
+export { swapDir, normalizeConfig, writeJsonAtomic };
 
 const hashConfig = (extra = {}) =>
   crypto
@@ -454,6 +506,12 @@ async function main() {
   if (FULL_SYNC) console.log('Full sync requested; ignoring .sync-cache.json');
   else if (!cacheUsable) console.log('No usable sync cache; fetching every repository');
 
+  const staleTmp = await fs.readdir(path.dirname(OUT_DATA)).catch(() => []);
+  for (const name of staleTmp) {
+    if (/^\.(repos|groups|meta)\.json\..*\.tmp$/.test(name)) {
+      await fs.rm(path.join(path.dirname(OUT_DATA), name), { force: true }).catch(() => {});
+    }
+  }
   await fs.rm(TMP_ROOT, { recursive: true, force: true });
   await fs.mkdir(TMP_DOCS, { recursive: true });
   await fs.mkdir(TMP_GROUPS, { recursive: true });
@@ -526,26 +584,16 @@ async function main() {
   await fs.rm(TMP_ROOT, { recursive: true, force: true });
 
   const syncedAt = new Date().toISOString();
-  await fs.writeFile(OUT_DATA, `${JSON.stringify(data, null, 2)}\n`);
-  await fs.writeFile(OUT_GROUP_DATA, `${JSON.stringify(groups, null, 2)}\n`);
-  await fs.writeFile(
-    OUT_META,
-    `${JSON.stringify({ user: USER, syncedAt, repoCount: data.length, groupCount: groups.length }, null, 2)}\n`,
-  );
-  await fs.writeFile(
-    CACHE_FILE,
-    `${JSON.stringify(
-      {
-        version: 2,
-        user: USER,
-        configHash: contentHash,
-        syncedAt,
-        repos: Object.fromEntries(data.map((repo) => [repo.name, { pushedAt: repo.updated, data: repo }])),
-      },
-      null,
-      2,
-    )}\n`,
-  );
+  await writeJsonAtomic(OUT_DATA, data);
+  await writeJsonAtomic(OUT_GROUP_DATA, groups);
+  await writeJsonAtomic(OUT_META, { user: USER, syncedAt, repoCount: data.length, groupCount: groups.length });
+  await writeJsonAtomic(CACHE_FILE, {
+    version: 2,
+    user: USER,
+    configHash: contentHash,
+    syncedAt,
+    repos: Object.fromEntries(data.map((repo) => [repo.name, { pushedAt: repo.updated, data: repo }])),
+  });
 
   const other = data.filter((repo) => repo.group === (config.defaultGroup || 'Other'));
   if (other.length) {

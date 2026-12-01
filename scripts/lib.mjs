@@ -149,12 +149,13 @@ export function cleanReadme(md, options = {}) {
       continue;
     }
 
-    if (/^#\s+/.test(line)) {
+    if (/^\s{0,3}#\s+/.test(line)) {
+      const heading = line.replace(/^\s{0,3}/, '');
       if (!removedH1) {
         removedH1 = true;
         continue;
       }
-      out.push(line.replace(/^#\s+/, '## '));
+      out.push(heading.replace(/^#\s+/, '## '));
       continue;
     }
 

@@ -610,3 +610,60 @@ header.header,
   background-image: none;
 }
 
+
+starlight-toc a {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  padding-block: 2px;
+}
+
+/* ===== Home intro ====================================================== */
+.home-intro {
+  margin-block: var(--space-md) var(--space-xl);
+  padding-block-end: var(--space-lg);
+  border-bottom: 1px solid var(--hairline);
+}
+.home-lead {
+  max-width: 46rem;
+  margin: 0 0 var(--space-lg);
+  font: 400 18px/30px var(--font);
+  color: var(--ink);
+}
+.home-lead a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.home-lead a:hover,
+.home-lead a:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 1px 0 0 1px;
+}
+.home-stat {
+  margin: -1px 0 0 -1px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--hairline);
+  min-height: 48px;
+}
+.home-stat dt {
+  margin: 0;
+  font: 500 12px/16px var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.home-stat dd {
+  margin: var(--space-xs) 0 0;
+  font: 500 24px/32px var(--font);
+  color: var(--ink);
+}

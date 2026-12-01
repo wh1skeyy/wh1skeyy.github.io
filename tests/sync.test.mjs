@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { swapDir } from '../scripts/sync-repos.mjs';
+import { swapDir, normalizeConfig, writeJsonAtomic } from '../scripts/sync-repos.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const WORK = path.join(ROOT, '.sync-tmp');
@@ -54,4 +54,25 @@ test('swapDir creates the target when there is nothing to replace', async () => 
 
   assert.equal(await fs.readFile(path.join(target, 'a.md'), 'utf8'), 'a');
   await fs.rm(WORK, { recursive: true, force: true });
+});
+
+test('writeJsonAtomic replaces existing file and leaves no temp file', async () => {
+  await reset();
+  const file = path.join(WORK, 'data.json');
+  await fs.writeFile(file, '{"old":true}\n');
+  await writeJsonAtomic(file, { ok: true, list: [1, 2] });
+  assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), { ok: true, list: [1, 2] });
+  const leftovers = (await fs.readdir(WORK)).filter((name) => name.includes('.tmp'));
+  assert.deepEqual(leftovers, []);
+  await fs.rm(WORK, { recursive: true, force: true });
+});
+
+test('normalizeConfig fills defaults and rejects missing user', () => {
+  const cfg = normalizeConfig({ user: 'alice', hidden: ['x', '', 1], includeArchived: 1 });
+  assert.equal(cfg.user, 'alice');
+  assert.equal(cfg.defaultGroup, 'Other');
+  assert.deepEqual(cfg.hidden, ['x']);
+  assert.equal(cfg.includeArchived, true);
+  assert.equal(cfg.includeForks, false);
+  assert.throws(() => normalizeConfig({}), /user/);
 });

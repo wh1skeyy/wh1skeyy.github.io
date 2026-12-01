@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import fs from 'node:fs';
 import { sortRepos } from './scripts/groups.mjs';
+import rehypeLazyImages from './scripts/rehype-lazy-images.mjs';
 
 const USER = process.env.GITHUB_USER || 'wh1skeyy';
 const SITE = process.env.SITE_URL || `https://${USER}.github.io`;
@@ -59,6 +60,7 @@ export default defineConfig({
   // README fences often use shell-ish aliases Shiki does not ship with. Starlight's
   // Expressive Code integration reads these aliases from Astro's markdown config.
   markdown: {
+    rehypePlugins: [rehypeLazyImages],
     shikiConfig: {
       langAlias: {
         env: 'bash',
@@ -80,6 +82,8 @@ export default defineConfig({
       customCss: ['./src/styles/fonts.css', './src/styles/theme.css'],
       components: {
         Footer: './src/components/Footer.astro',
+        Head: './src/components/Head.astro',
+        Search: './src/components/Search.astro',
       },
       expressiveCode: {
         styleOverrides: { borderRadius: '0' },

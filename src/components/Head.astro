@@ -1,0 +1,16 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+
+const route = Astro.locals.starlightRoute;
+const site = Astro.site ?? new URL('https://wh1skeyy.github.io/');
+const canonical = new URL(Astro.url.pathname, site).href;
+const ogImage = new URL('/og-image.png', site).href;
+const title = route.entry.data.title;
+const description = route.entry.data.description ?? 'Documentation for every repository on GitHub, generated from each repo\'s README and docs folder.';
+---
+
+<Default><slot /></Default>
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:alt" content={`${title} — wh1skeyy/docs`} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:description" content={description} />
