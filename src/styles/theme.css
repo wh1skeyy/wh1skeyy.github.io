@@ -205,9 +205,18 @@ header.header {
   min-height: 2rem;
   cursor: pointer;
 }
-.sidebar-content summary:hover {
+.sidebar-content summary:hover,
+.sidebar-content summary:focus-visible {
   background: var(--ink);
   color: var(--paper);
+}
+/* Starlight paints `.large` with var(--sl-color-white) on the span itself, so it
+   does not inherit the inverted colour from the hovered summary. Force inherit. */
+.sidebar-content summary:hover .group-label,
+.sidebar-content summary:focus-visible .group-label,
+.sidebar-content summary:hover .large,
+.sidebar-content summary:focus-visible .large {
+  color: inherit;
 }
 
 /* ===== Focus ring ====================================================== */
