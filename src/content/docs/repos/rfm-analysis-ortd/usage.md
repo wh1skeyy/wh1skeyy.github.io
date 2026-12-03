@@ -2,7 +2,7 @@
 title: "Usage"
 description: "Run the RFM notebook, interpret its segments, and optionally run the basket-analysis section."
 editUrl: "https://github.com/wh1skeyy/RFM-Analysis-ORTD/edit/main/docs/usage.md"
-sidebar: {"label":"Usage","order":2}
+sidebar: {"label":"Usage","order":3}
 head: [{"tag":"meta","attrs":{"name":"repo","content":"RFM-Analysis-ORTD"}},{"tag":"meta","attrs":{"name":"group","content":"Data & ML"}}]
 prev: false
 next: false

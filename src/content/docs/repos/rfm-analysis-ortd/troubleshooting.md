@@ -2,7 +2,7 @@
 title: "Troubleshooting"
 description: "Common setup, data, and runtime issues when running the RFM analysis notebook."
 editUrl: "https://github.com/wh1skeyy/RFM-Analysis-ORTD/edit/main/docs/troubleshooting.md"
-sidebar: {"label":"Troubleshooting","order":4}
+sidebar: {"label":"Troubleshooting","order":5}
 head: [{"tag":"meta","attrs":{"name":"repo","content":"RFM-Analysis-ORTD"}},{"tag":"meta","attrs":{"name":"group","content":"Data & ML"}}]
 prev: false
 next: false

@@ -17,7 +17,7 @@ next: false
 <div class="fact"><dt>License</dt><dd>MIT</dd></div>
 <div class="fact"><dt>Stars</dt><dd>0</dd></div>
 <div class="fact"><dt>Forks</dt><dd>0</dd></div>
-<div class="fact"><dt>Last push</dt><dd><time datetime="2026-11-30T20:36:40Z">2026-11-30</time></dd></div>
+<div class="fact"><dt>Last push</dt><dd><time datetime="2026-12-01T18:53:16Z">2026-12-01</time></dd></div>
 <div class="fact"><dt>Links</dt><dd><a href="https://github.com/wh1skeyy/WE-Extract">GitHub</a> · <a href="https://github.com/wh1skeyy/WE-Extract/issues">Issues</a></dd></div>
 </dl>
 </div>

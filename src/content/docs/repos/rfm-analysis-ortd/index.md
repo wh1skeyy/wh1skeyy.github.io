@@ -17,7 +17,7 @@ next: false
 <div class="fact"><dt>License</dt><dd>none declared</dd></div>
 <div class="fact"><dt>Stars</dt><dd>0</dd></div>
 <div class="fact"><dt>Forks</dt><dd>0</dd></div>
-<div class="fact"><dt>Last push</dt><dd><time datetime="2026-12-01T14:03:24Z">2026-12-01</time></dd></div>
+<div class="fact"><dt>Last push</dt><dd><time datetime="2026-12-03T02:25:24Z">2026-12-03</time></dd></div>
 <div class="fact"><dt>Links</dt><dd><a href="https://github.com/wh1skeyy/RFM-Analysis-ORTD">GitHub</a> · <a href="https://github.com/wh1skeyy/RFM-Analysis-ORTD/issues">Issues</a></dd></div>
 </dl>
 </div>
@@ -54,6 +54,8 @@ optional ML packages and downloads a model on first run. You can skip it.
 
 ## Docs
 
+- [RFM analysis report](https://github.com/wh1skeyy/RFM-Analysis-ORTD/blob/main/docs/rfm-report.md) — the written findings: methodology, every
+  customer segment with its numbers, cross-sell patterns and recommendations.
 - [Getting started](https://github.com/wh1skeyy/RFM-Analysis-ORTD/blob/main/docs/getting-started.md) — dependencies and dataset setup.
 - [Usage](https://github.com/wh1skeyy/RFM-Analysis-ORTD/blob/main/docs/usage.md) — running the notebook and reading the segments.
 - [Architecture](https://github.com/wh1skeyy/RFM-Analysis-ORTD/blob/main/docs/architecture.md) — how the notebook is laid out and the data flow.

@@ -618,7 +618,7 @@
     "forks": 0,
     "size": 861,
     "created": "2025-12-29T05:05:22Z",
-    "updated": "2026-12-01T14:03:24Z",
+    "updated": "2026-12-03T02:25:24Z",
     "url": "https://github.com/wh1skeyy/RFM-Analysis-ORTD",
     "homepage": null,
     "defaultBranch": "main",
@@ -641,6 +641,11 @@
         "title": "Getting Started",
         "slug": "getting-started",
         "path": "docs/getting-started.md"
+      },
+      {
+        "title": "RFM analysis report",
+        "slug": "rfm-report",
+        "path": "docs/rfm-report.md"
       },
       {
         "title": "Troubleshooting",
@@ -707,9 +712,9 @@
     ],
     "stars": 0,
     "forks": 0,
-    "size": 262,
+    "size": 367,
     "created": "2026-11-30T20:20:37Z",
-    "updated": "2026-11-30T20:36:40Z",
+    "updated": "2026-12-01T18:53:16Z",
     "url": "https://github.com/wh1skeyy/WE-Extract",
     "homepage": null,
     "defaultBranch": "main",

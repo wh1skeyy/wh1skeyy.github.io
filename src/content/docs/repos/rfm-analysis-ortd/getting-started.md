@@ -2,7 +2,7 @@
 title: "Getting Started"
 description: "Set up Python dependencies and place the dataset required by the RFM analysis notebook."
 editUrl: "https://github.com/wh1skeyy/RFM-Analysis-ORTD/edit/main/docs/getting-started.md"
-sidebar: {"label":"Getting Started","order":1}
+sidebar: {"label":"Getting Started","order":2}
 head: [{"tag":"meta","attrs":{"name":"repo","content":"RFM-Analysis-ORTD"}},{"tag":"meta","attrs":{"name":"group","content":"Data & ML"}}]
 prev: false
 next: false

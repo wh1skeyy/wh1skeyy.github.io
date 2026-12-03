@@ -2,7 +2,7 @@
 title: "Architecture"
 description: "How the RFM notebook is organized, from raw data through cleaning, scoring, segmentation, and optional clustering."
 editUrl: "https://github.com/wh1skeyy/RFM-Analysis-ORTD/edit/main/docs/architecture.md"
-sidebar: {"label":"Architecture","order":3}
+sidebar: {"label":"Architecture","order":4}
 head: [{"tag":"meta","attrs":{"name":"repo","content":"RFM-Analysis-ORTD"}},{"tag":"meta","attrs":{"name":"group","content":"Data & ML"}}]
 prev: false
 next: false
